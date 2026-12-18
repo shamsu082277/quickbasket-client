@@ -107,22 +107,14 @@ export function HomeStorefront({
       <SiteHeader basketCount={basketCount} />
 
       <main className="flex-1">
-        {/* 1. Hero Section + Primary Location Selection & Confirmation Flow */}
+        {/* 1. Hero Section */}
         <Section
           spacing="lg"
           className="overflow-hidden border-b border-border/70 bg-gradient-to-br from-primary-soft/80 via-canvas to-accent-soft/35"
         >
           <Container>
-            <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+            <div className="grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
               <div className="relative z-10 space-y-6">
-                <DeliveryZonePill
-                  zoneLabel={
-                    selectedLocation.serviceable
-                      ? `${selectedLocation.localityName} • ${selectedLocation.zone?.etaWindow ?? ""}`
-                      : `${selectedLocation.localityName} • Outside current radius`
-                  }
-                />
-
                 <div className="space-y-3">
                   <h1 className="max-w-2xl font-display text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-[3.6rem]">
                     Fresh Groceries.
@@ -152,69 +144,6 @@ export function HomeStorefront({
                   </Button>
                 </div>
 
-                {/* Confirmed Location Summary + Reusable Selector Flow */}
-                {hasCustomLocation && !isChangingInline ? (
-                  <LocationConfirmationCard
-                    location={selectedLocation}
-                    eligibleShopCount={eligibleVendors.length}
-                    onChangeLocation={() => setIsChangingInline(true)}
-                    onUpdateStreetDetails={updateStreetDetails}
-                  />
-                ) : (
-                  <div className="space-y-3">
-                    {hasCustomLocation && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-ink-muted">
-                          Updating delivery location
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setIsChangingInline(false)}
-                        >
-                          Keep current location
-                        </Button>
-                      </div>
-                    )}
-
-                    <LocationSelector
-                      onResolved={() => setIsChangingInline(false)}
-                    />
-                  </div>
-                )}
-
-                {showInlineSelector && hasCustomLocation && (
-                  <LocationConfirmationCard
-                    location={selectedLocation}
-                    eligibleShopCount={eligibleVendors.length}
-                    onUpdateStreetDetails={updateStreetDetails}
-                    compact
-                  />
-                )}
-
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-ink-subtle">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className="h-1.5 w-1.5 rounded-full bg-primary"
-                      aria-hidden="true"
-                    />
-                    In-store shelf prices
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className="h-1.5 w-1.5 rounded-full bg-accent"
-                      aria-hidden="true"
-                    />
-                    Cold-chain insulated totes
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span
-                      className="h-1.5 w-1.5 rounded-full bg-primary"
-                      aria-hidden="true"
-                    />
-                    Multi-shop checkout in 1 order
-                  </span>
-                </div>
               </div>
 
               <div className="relative mx-auto w-full max-w-2xl lg:max-w-none">
@@ -265,6 +194,94 @@ export function HomeStorefront({
                   className="absolute -right-3 -top-3 h-16 w-16 rounded-full border-[10px] border-accent-soft/80 sm:-right-5 sm:-top-5 sm:h-20 sm:w-20"
                 />
               </div>
+            </div>
+          </Container>
+        </Section>
+
+        {/* 2. Full-width Delivery Location Selection */}
+        <Section
+          spacing="md"
+          className="border-b border-border/70 bg-surface-muted/45"
+        >
+          <Container className="space-y-5">
+            <div className="space-y-2">
+              <DeliveryZonePill
+                zoneLabel={
+                  selectedLocation.serviceable
+                    ? `${selectedLocation.localityName} • ${selectedLocation.zone?.etaWindow ?? ""}`
+                    : `${selectedLocation.localityName} • Outside current radius`
+                }
+              />
+              <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
+                Choose your delivery location
+              </h2>
+              <p className="max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-base">
+                Set your address to see the neighborhood shops and delivery
+                options available near you.
+              </p>
+            </div>
+
+            {hasCustomLocation && !isChangingInline ? (
+              <LocationConfirmationCard
+                location={selectedLocation}
+                eligibleShopCount={eligibleVendors.length}
+                onChangeLocation={() => setIsChangingInline(true)}
+                onUpdateStreetDetails={updateStreetDetails}
+              />
+            ) : (
+              <div className="space-y-3">
+                {hasCustomLocation && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-ink-muted">
+                      Updating delivery location
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setIsChangingInline(false)}
+                    >
+                      Keep current location
+                    </Button>
+                  </div>
+                )}
+
+                <LocationSelector
+                  onResolved={() => setIsChangingInline(false)}
+                />
+              </div>
+            )}
+
+            {showInlineSelector && hasCustomLocation && (
+              <LocationConfirmationCard
+                location={selectedLocation}
+                eligibleShopCount={eligibleVendors.length}
+                onUpdateStreetDetails={updateStreetDetails}
+                compact
+              />
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-xs font-medium text-ink-subtle">
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-primary"
+                  aria-hidden="true"
+                />
+                In-store shelf prices
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-accent"
+                  aria-hidden="true"
+                />
+                Cold-chain insulated totes
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-1.5 w-1.5 rounded-full bg-primary"
+                  aria-hidden="true"
+                />
+                Multi-shop checkout in 1 order
+              </span>
             </div>
           </Container>
         </Section>

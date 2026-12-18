@@ -62,10 +62,20 @@ export default async function ShopPage({
                     <p className="text-sm text-white/90">{vendor.tagline}</p>
                   </div>
                   <Badge
-                    variant={vendor.status === "closed" ? "neutral" : "success"}
+                    variant={
+                      vendor.status === "closed"
+                        ? "neutral"
+                        : vendor.status === "closing-soon"
+                          ? "warning"
+                          : "success"
+                    }
                     className="bg-white/95"
                   >
-                    {vendor.status === "closed" ? "Closed" : "Open now"}
+                    {vendor.status === "closed"
+                      ? "Closed"
+                      : vendor.status === "closing-soon"
+                        ? `Closing ${vendor.openUntil}`
+                        : "Open now"}
                   </Badge>
                 </div>
               </div>

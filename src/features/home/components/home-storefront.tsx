@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
   Badge,
@@ -31,7 +33,6 @@ import {
 import type { Category, Product, Vendor } from "@/types";
 import { DeliveryBenefitsSection } from "./delivery-benefits-section";
 import { HowItWorksSection } from "./how-it-works-section";
-import { MarketDispatchPreview } from "./market-dispatch-preview";
 import { WhyChooseSection } from "./why-choose-section";
 
 export interface HomeStorefrontProps {
@@ -106,14 +107,14 @@ export function HomeStorefront({
       <SiteHeader basketCount={basketCount} />
 
       <main className="flex-1">
-        {/* 1. Hero Section + 2. Primary Location Selection & Confirmation Flow */}
+        {/* 1. Hero Section + Primary Location Selection & Confirmation Flow */}
         <Section
-          spacing="md"
-          className="border-b border-border/70 bg-gradient-to-b from-primary-soft/50 via-canvas to-canvas"
+          spacing="lg"
+          className="overflow-hidden border-b border-border/70 bg-gradient-to-br from-primary-soft/80 via-canvas to-accent-soft/35"
         >
           <Container>
-            <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
-              <div className="space-y-6 lg:col-span-7">
+            <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+              <div className="relative z-10 space-y-6">
                 <DeliveryZonePill
                   zoneLabel={
                     selectedLocation.serviceable
@@ -123,15 +124,32 @@ export function HomeStorefront({
                 />
 
                 <div className="space-y-3">
-                  <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-[2.85rem] lg:leading-[1.12]">
-                    Groceries from the neighborhood shops on your block,
-                    delivered fresh.
+                  <h1 className="max-w-2xl font-display text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-[3.6rem]">
+                    Fresh Groceries.
+                    <span className="mt-1 block text-primary">
+                      Right Around the Corner.
+                    </span>
                   </h1>
-                  <p className="max-w-2xl text-base leading-relaxed text-ink-muted sm:text-lg">
-                    Order crisp organic produce, dawn-baked sourdough, creamery
-                    dairy, and butcher cuts directly from trusted local stores
-                    near you—combined in one single basket.
+                  <p className="max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
+                    Discover nearby grocery shops and get your everyday
+                    essentials delivered right to your doorstep.
                   </p>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <Link
+                    href="#featured-products"
+                    className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-card transition-all hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  >
+                    Start Shopping
+                  </Link>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    onClick={openLocationModal}
+                  >
+                    Choose Your Location
+                  </Button>
                 </div>
 
                 {/* Confirmed Location Summary + Reusable Selector Flow */}
@@ -199,11 +217,52 @@ export function HomeStorefront({
                 </div>
               </div>
 
-              <div className="lg:col-span-5">
-                <MarketDispatchPreview
-                  location={selectedLocation}
-                  eligibleVendors={eligibleVendors}
-                  highlightProducts={products}
+              <div className="relative mx-auto w-full max-w-2xl lg:max-w-none">
+                <div
+                  aria-hidden="true"
+                  className="absolute -inset-4 rounded-[2.5rem] bg-gradient-to-br from-primary/15 via-transparent to-accent/20 blur-2xl"
+                />
+                <div className="relative h-[22rem] overflow-hidden rounded-[2rem] border-4 border-white/80 bg-surface shadow-elevated sm:h-[28rem] lg:h-[34rem]">
+                  <Image
+                    src="/images/banners/hero-grocery-basket.jpg"
+                    alt="A colorful basket filled with fresh red and green peppers"
+                    fill
+                    priority
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover object-center"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] items-center gap-3 rounded-2xl border border-white/70 bg-white/95 p-3.5 shadow-elevated backdrop-blur-sm sm:bottom-6 sm:left-6 sm:p-4">
+                    <span
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink"
+                      aria-hidden="true"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-5 w-5"
+                      >
+                        <path d="M3 10h18l-1.5 10h-15L3 10Z" />
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                      </svg>
+                    </span>
+                    <span>
+                      <span className="block font-display text-sm font-bold text-ink">
+                        Your neighborhood, freshly stocked
+                      </span>
+                      <span className="mt-0.5 block text-xs text-ink-muted">
+                        Shop local favorites in one place
+                      </span>
+                    </span>
+                  </div>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="absolute -right-3 -top-3 h-16 w-16 rounded-full border-[10px] border-accent-soft/80 sm:-right-5 sm:-top-5 sm:h-20 sm:w-20"
                 />
               </div>
             </div>

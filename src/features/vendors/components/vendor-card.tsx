@@ -34,6 +34,12 @@ export function VendorCard({
       : vendor.status === "closing-soon"
         ? `Closing ${vendor.openUntil}`
         : "Open now";
+  const availabilityVariant =
+    vendor.status === "closed"
+      ? "neutral"
+      : vendor.status === "closing-soon"
+        ? "warning"
+        : "success";
 
   return (
     <Card
@@ -51,11 +57,11 @@ export function VendorCard({
         />
         <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
           <Badge
-            variant={isAvailable ? "success" : "neutral"}
+            variant={availabilityVariant}
             className="bg-white/95 shadow-sm"
           >
             <span
-              className={`h-1.5 w-1.5 rounded-full ${isAvailable ? "bg-success" : "bg-ink-subtle"}`}
+              className={`h-1.5 w-1.5 rounded-full ${vendor.status === "open" ? "bg-success" : vendor.status === "closing-soon" ? "bg-warning" : "bg-ink-subtle"}`}
               aria-hidden="true"
             />
             {availabilityLabel}
@@ -65,7 +71,7 @@ export function VendorCard({
             className="shadow-sm"
           >
             {meetsDeliveryTarget
-              ? `Under ${TARGET_DELIVERY_MINUTES} min`
+              ? `Within ${TARGET_DELIVERY_MINUTES} min`
               : formatDeliveryEta(
                   vendor.etaMinutesMin,
                   vendor.etaMinutesMax,

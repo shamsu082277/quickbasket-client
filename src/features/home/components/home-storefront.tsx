@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   Badge,
   Button,
+  Card,
   Container,
   Section,
   SiteFooter,
@@ -16,43 +17,49 @@ import {
 } from "@/features/catalog";
 import {
   DeliveryZonePill,
-  LocationSelectorForm,
+  LocationConfirmationCard,
+  LocationModal,
+  LocationSelector,
+  useDeliveryLocation,
 } from "@/features/location";
 import { VendorCard } from "@/features/vendors";
-import type { Category, DeliveryZone, Product, Vendor } from "@/types";
+import type { Category, Product, Vendor } from "@/types";
 import { DeliveryBenefitsSection } from "./delivery-benefits-section";
 import { HowItWorksSection } from "./how-it-works-section";
 import { MarketDispatchPreview } from "./market-dispatch-preview";
 import { WhyChooseSection } from "./why-choose-section";
 
 export interface HomeStorefrontProps {
-  zones: DeliveryZone[];
   categories: Category[];
   vendors: Vendor[];
   products: Product[];
 }
 
 export function HomeStorefront({
-  zones,
   categories,
   vendors,
   products,
 }: HomeStorefrontProps) {
-  const [selectedZone, setSelectedZone] = useState<DeliveryZone>(zones[0]);
-  const [customAddress, setCustomAddress] = useState<string>(
-    `${zones[0].label}, ${zones[0].postalCode}`,
-  );
+  const {
+    selectedLocation,
+    hasCustomLocation,
+    openLocationModal,
+    updateStreetDetails,
+  } = useDeliveryLocation();
+
+  const [isChangingInline, setIsChangingInline] = useState(false);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<
     string | null
   >(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
 
   const eligibleVendors = useMemo(() => {
-    const filtered = vendors.filter((vendor) =>
-      vendor.eligibleZoneIds.includes(selectedZone.id),
-    );
-    return filtered.length > 0 ? filtered : vendors;
-  }, [selectedZone.id, vendors]);
+    if (!selectedLocation.serviceable || !selectedLocation.zone) {
+      return [];
+    }
+    const zoneId = selectedLocation.zone.id;
+    return vendors.filter((vendor) => vendor.eligibleZoneIds.includes(zoneId));
+  }, [selectedLocation.serviceable, selectedLocation.zone, vendors]);
 
   const featuredProducts = useMemo(() => {
     const baseProducts = products.filter((product) => product.isFeatured);
@@ -70,11 +77,6 @@ export function HomeStorefront({
     [quantities],
   );
 
-  function handleSelectZone(zone: DeliveryZone, addressLabel?: string) {
-    setSelectedZone(zone);
-    setCustomAddress(addressLabel ?? `${zone.label}, ${zone.postalCode}`);
-  }
-
   function handleUpdateQuantity(productId: string, delta: number) {
     setQuantities((prev) => {
       const next = Math.max(0, (prev[productId] ?? 0) + delta);
@@ -87,26 +89,27 @@ export function HomeStorefront({
     });
   }
 
-  const headerLocationLabel = `${selectedZone.label} • ${selectedZone.etaWindow}`;
+  const showInlineSelector = !hasCustomLocation || isChangingInline;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader
-        locationLabel={headerLocationLabel}
-        basketCount={basketCount}
-      />
+      <SiteHeader basketCount={basketCount} />
 
       <main className="flex-1">
-        {/* 1. Hero Section + 2. Primary Location Selection Call to Action */}
+        {/* 1. Hero Section + 2. Primary Location Selection & Confirmation Flow */}
         <Section
           spacing="md"
           className="border-b border-border/70 bg-gradient-to-b from-primary-soft/50 via-canvas to-canvas"
         >
           <Container>
-            <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
               <div className="space-y-6 lg:col-span-7">
                 <DeliveryZonePill
-                  zoneLabel={`${selectedZone.label} (${selectedZone.postalCode}) • ${selectedZone.etaWindow}`}
+                  zoneLabel={
+                    selectedLocation.serviceable
+                      ? `${selectedLocation.localityName} • ${selectedLocation.zone?.etaWindow ?? ""}`
+                      : `${selectedLocation.localityName} • Outside current radius`
+                  }
                 />
 
                 <div className="space-y-3">
@@ -121,14 +124,45 @@ export function HomeStorefront({
                   </p>
                 </div>
 
-                {/* Primary CTA: Location Selection Flow */}
-                <LocationSelectorForm
-                  zones={zones}
-                  selectedZone={selectedZone}
-                  customAddress={customAddress}
-                  eligibleShopCount={eligibleVendors.length}
-                  onSelectZone={handleSelectZone}
-                />
+                {/* Confirmed Location Summary + Reusable Selector Flow */}
+                {hasCustomLocation && !isChangingInline ? (
+                  <LocationConfirmationCard
+                    location={selectedLocation}
+                    eligibleShopCount={eligibleVendors.length}
+                    onChangeLocation={() => setIsChangingInline(true)}
+                    onUpdateStreetDetails={updateStreetDetails}
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    {hasCustomLocation && (
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-ink-muted">
+                          Updating delivery location
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setIsChangingInline(false)}
+                        >
+                          Keep current location
+                        </Button>
+                      </div>
+                    )}
+
+                    <LocationSelector
+                      onResolved={() => setIsChangingInline(false)}
+                    />
+                  </div>
+                )}
+
+                {showInlineSelector && hasCustomLocation && (
+                  <LocationConfirmationCard
+                    location={selectedLocation}
+                    eligibleShopCount={eligibleVendors.length}
+                    onUpdateStreetDetails={updateStreetDetails}
+                    compact
+                  />
+                )}
 
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-ink-subtle">
                   <span className="inline-flex items-center gap-1.5">
@@ -157,7 +191,7 @@ export function HomeStorefront({
 
               <div className="lg:col-span-5">
                 <MarketDispatchPreview
-                  zone={selectedZone}
+                  location={selectedLocation}
                   eligibleVendors={eligibleVendors}
                   highlightProducts={products}
                 />
@@ -179,35 +213,66 @@ export function HomeStorefront({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="primary" size="sm">
-                    {eligibleVendors.length} shops delivering now
+                  <Badge
+                    variant={eligibleVendors.length > 0 ? "primary" : "warning"}
+                    size="sm"
+                  >
+                    {eligibleVendors.length}{" "}
+                    {eligibleVendors.length === 1 ? "shop" : "shops"} delivering
+                    now
                   </Badge>
                   <span className="text-xs font-medium text-ink-subtle">
-                    to {selectedZone.label} ({selectedZone.postalCode})
+                    to {selectedLocation.displayAddress}
                   </span>
                 </div>
                 <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
                   Nearby eligible neighborhood shops
                 </h2>
                 <p className="text-sm text-ink-muted">
-                  {selectedZone.summary}. Pick from any store below for direct
-                  local delivery.
+                  {selectedLocation.serviceable && selectedLocation.zone
+                    ? `${selectedLocation.zone.summary}. Pick from any store below for direct local delivery.`
+                    : "No neighborhood partner shops currently cover this area. Switch delivery location to browse active stores."}
                 </p>
               </div>
 
-              <a
-                href="#location-finder"
-                className="inline-flex shrink-0 items-center text-sm font-semibold text-primary-ink hover:underline"
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={openLocationModal}
+                className="shrink-0 self-start sm:self-auto"
               >
-                Change delivery address
-              </a>
+                Change delivery location
+              </Button>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {eligibleVendors.map((vendor) => (
-                <VendorCard key={vendor.id} vendor={vendor} />
-              ))}
-            </div>
+            {eligibleVendors.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {eligibleVendors.map((vendor) => (
+                  <VendorCard key={vendor.id} vendor={vendor} />
+                ))}
+              </div>
+            ) : (
+              <Card
+                variant="muted"
+                padding="lg"
+                className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center"
+              >
+                <div className="space-y-1">
+                  <h3 className="font-display text-lg font-bold text-ink">
+                    No nearby shops service this location yet
+                  </h3>
+                  <p className="max-w-xl text-sm text-ink-muted">
+                    QuickBasket is expanding to new towns, villages, and rural
+                    routes every month. Try selecting Greenwood District (98103),
+                    Maple Corner (98115), Cedar Creek Village (98014), or Meadow
+                    Valley Rural Route (98072).
+                  </p>
+                </div>
+                <Button variant="primary" onClick={openLocationModal}>
+                  Choose another area
+                </Button>
+              </Card>
+            )}
           </Container>
         </Section>
 
@@ -319,6 +384,8 @@ export function HomeStorefront({
 
       {/* 10. Footer */}
       <SiteFooter />
+
+      <LocationModal eligibleShopCount={eligibleVendors.length} />
     </div>
   );
 }

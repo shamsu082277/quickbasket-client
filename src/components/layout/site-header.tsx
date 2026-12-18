@@ -1,17 +1,22 @@
+"use client";
+
 import Link from "next/link";
 import { BRAND, ROUTES } from "@/constants";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/layout/container";
+import { useDeliveryLocation } from "@/features/location";
 
 export interface SiteHeaderProps {
-  locationLabel?: string;
   basketCount?: number;
 }
 
-export function SiteHeader({
-  locationLabel = BRAND.defaultLocationLabel,
-  basketCount = 0,
-}: SiteHeaderProps) {
+export function SiteHeader({ basketCount = 0 }: SiteHeaderProps) {
+  const { selectedLocation, openLocationModal } = useDeliveryLocation();
+
+  const compactLocationLabel = selectedLocation.serviceable
+    ? `${selectedLocation.localityName} • ${selectedLocation.zone?.etaWindow ?? ""}`
+    : `${selectedLocation.localityName} • No service`;
+
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-canvas/92 backdrop-blur-md">
       <Container className="flex items-center justify-between gap-3 py-3 sm:gap-5">
@@ -46,19 +51,25 @@ export function SiteHeader({
             </span>
           </Link>
 
-          <a
-            href="#location-finder"
-            className="hidden min-w-0 items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-primary/40 hover:text-ink md:inline-flex"
+          <button
+            type="button"
+            onClick={openLocationModal}
+            aria-label="Change delivery location"
+            className="hidden min-w-0 max-w-xs items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-primary/40 hover:text-ink md:inline-flex cursor-pointer"
           >
             <span
-              className="h-2 w-2 shrink-0 rounded-full bg-primary"
+              className={
+                selectedLocation.serviceable
+                  ? "h-2 w-2 shrink-0 rounded-full bg-primary"
+                  : "h-2 w-2 shrink-0 rounded-full bg-warning"
+              }
               aria-hidden="true"
             />
-            <span className="truncate">{locationLabel}</span>
-            <span className="text-[11px] font-semibold text-primary-ink">
+            <span className="truncate">{compactLocationLabel}</span>
+            <span className="shrink-0 text-[11px] font-semibold text-primary-ink">
               Change
             </span>
-          </a>
+          </button>
         </div>
 
         <nav
@@ -92,25 +103,25 @@ export function SiteHeader({
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
-          <a
-            href="#search-groceries"
-            aria-label="Jump to grocery search"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-ink-muted transition-colors hover:border-primary/40 hover:text-ink sm:hidden"
+          <button
+            type="button"
+            onClick={openLocationModal}
+            aria-label="Select or change delivery location"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-ink-muted transition-colors hover:border-primary/40 hover:text-ink md:hidden cursor-pointer"
           >
-            <svg
+            <span
+              className={
+                selectedLocation.serviceable
+                  ? "h-2 w-2 rounded-full bg-primary"
+                  : "h-2 w-2 rounded-full bg-warning"
+              }
               aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-4 w-4"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-          </a>
+            />
+            <span className="max-w-24 truncate">
+              {selectedLocation.localityName}
+            </span>
+          </button>
+
           <Button variant="outline" size="sm" className="hidden sm:inline-flex">
             Sign in
           </Button>

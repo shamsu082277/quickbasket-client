@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { BRAND } from "@/constants";
+import { LocationProvider } from "@/features/location";
 import "./globals.css";
 
 const inter = Inter({
@@ -50,7 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-canvas text-ink">
-        {children}
+        <LocationProvider>{children}</LocationProvider>
       </body>
     </html>
   );

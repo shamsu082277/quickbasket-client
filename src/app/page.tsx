@@ -1,14 +1,12 @@
 import { HomeStorefront } from "@/features/home";
 import {
   getCategories,
-  getDeliveryZones,
   getFeaturedProducts,
   getNearbyVendors,
 } from "@/services";
 
 export default async function HomePage() {
-  const [zones, categories, vendors, products] = await Promise.all([
-    getDeliveryZones(),
+  const [categories, vendors, products] = await Promise.all([
     getCategories(),
     getNearbyVendors(),
     getFeaturedProducts(),
@@ -16,7 +14,6 @@ export default async function HomePage() {
 
   return (
     <HomeStorefront
-      zones={zones}
       categories={categories}
       vendors={vendors}
       products={products}

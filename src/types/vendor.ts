@@ -15,9 +15,11 @@ export interface Vendor {
   tagline: string;
   category: VendorCategory;
   neighborhood: string;
+  eligibleZoneIds: string[];
   distanceKm: number;
   etaMinutesMin: number;
   etaMinutesMax: number;
+  openUntil: string;
   rating: number;
   reviewCount: number;
   minimumOrderCents: number;
@@ -25,6 +27,8 @@ export interface Vendor {
   freeDeliveryThresholdCents?: number;
   status: VendorStatus;
   isFeatured?: boolean;
+  isExpress?: boolean;
   badges: string[];
+  specialtyHighlights: string[];
   accentTone: "emerald" | "clementine" | "ochre" | "sage";
 }

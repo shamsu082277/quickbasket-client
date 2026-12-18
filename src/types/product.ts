@@ -11,7 +11,15 @@ export interface Category {
   name: string;
   description: string;
   itemCount: number;
-  iconName: "leaf" | "croissant" | "milk" | "fish" | "jar" | "apple";
+  iconName:
+    | "leaf"
+    | "croissant"
+    | "milk"
+    | "fish"
+    | "jar"
+    | "apple"
+    | "coffee"
+    | "salad";
 }
 
 export interface Product {
@@ -26,6 +34,7 @@ export interface Product {
   compareAtPriceCents?: number;
   inStock: boolean;
   stockCount?: number;
+  isFeatured?: boolean;
   tags: ProductTag[];
   originNote?: string;
 }

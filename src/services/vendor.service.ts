@@ -3,6 +3,7 @@ import type { Vendor } from "@/types";
 
 export interface VendorQueryParams {
   category?: string;
+  zoneId?: string;
   featuredOnly?: boolean;
 }
 
@@ -18,6 +19,9 @@ export async function getNearbyVendors(
       return false;
     }
     if (params.category && vendor.category !== params.category) {
+      return false;
+    }
+    if (params.zoneId && !vendor.eligibleZoneIds.includes(params.zoneId)) {
       return false;
     }
     return true;

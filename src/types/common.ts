@@ -10,6 +10,8 @@ export interface DeliveryZone {
   label: string;
   postalCode: string;
   city: string;
+  etaWindow: string;
+  summary: string;
   coordinates?: Coordinates;
 }
 

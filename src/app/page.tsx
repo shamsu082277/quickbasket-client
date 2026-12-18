@@ -1,69 +1,176 @@
-import Image from "next/image";
+import {
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+  Container,
+  Input,
+  Section,
+  SiteFooter,
+  SiteHeader,
+} from "@/components";
+import { CategoryGrid, ProductCard } from "@/features/catalog";
+import { DeliveryZonePill } from "@/features/location";
+import { VendorCard } from "@/features/vendors";
+import { getCategories, getFeaturedProducts, getNearbyVendors } from "@/services";
 
-export default function Home() {
+export default async function HomePage() {
+  const [categories, vendors, products] = await Promise.all([
+    getCategories(),
+    getNearbyVendors(),
+    getFeaturedProducts(),
+  ]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="flex min-h-screen flex-col">
+      <SiteHeader />
+
+      <main className="flex-1">
+        {/* Market Hero Shell */}
+        <Section
+          spacing="md"
+          className="border-b border-border/70 bg-gradient-to-b from-primary-soft/55 via-canvas to-canvas"
+        >
+          <Container>
+            <div className="grid items-center gap-8 lg:grid-cols-12">
+              <div className="space-y-5 lg:col-span-7">
+                <DeliveryZonePill />
+
+                <div className="space-y-3">
+                  <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl lg:text-5xl">
+                    Your neighborhood grocers, packed fresh in one basket.
+                  </h1>
+                  <p className="max-w-2xl text-base leading-relaxed text-ink-muted sm:text-lg">
+                    Shop organic farm produce, hearth-baked sourdough, creamery
+                    dairy, and local butcher cuts directly from independent
+                    stores within minutes of your door.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button variant="primary" size="lg">
+                    Browse local stores
+                  </Button>
+                  <Button variant="outline" size="lg">
+                    Explore weekly harvest
+                  </Button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-medium text-ink-subtle">
+                  <Badge variant="success" size="sm">
+                    Cold-chain insulated delivery
+                  </Badge>
+                  <Badge variant="accent" size="sm">
+                    Zero markup on store shelf prices
+                  </Badge>
+                </div>
+              </div>
+
+              <Card
+                variant="elevated"
+                padding="lg"
+                className="lg:col-span-5"
+              >
+                <CardHeader>
+                  <Badge variant="accent" size="sm" className="w-fit">
+                    Neighborhood Delivery Check
+                  </Badge>
+                  <CardTitle className="mt-1 text-xl">
+                    Find grocers around your block
+                  </CardTitle>
+                  <CardDescription>
+                    Enter a street address or postal code to preview hyperlocal
+                    delivery windows and store coverage.
+                  </CardDescription>
+                </CardHeader>
+
+                <CardContent className="space-y-3">
+                  <Input
+                    label="Delivery address or postal code"
+                    placeholder="e.g. 412 Greenwood Ave or 98103"
+                    hint="Foundational UI preview — multi-vendor routing connects here."
+                  />
+                  <Button variant="accent" fullWidth>
+                    Check local availability
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </Container>
+        </Section>
+
+        {/* Aisles Preview */}
+        <Section spacing="md">
+          <Container className="space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl font-bold text-ink">
+                  Shop by market aisle
+                </h2>
+                <p className="text-sm text-ink-muted">
+                  Curated hyperlocal departments across neighborhood vendors.
+                </p>
+              </div>
+              <Badge variant="outline">6 aisles configured</Badge>
+            </div>
+
+            <CategoryGrid categories={categories} />
+          </Container>
+        </Section>
+
+        {/* Nearby Vendors Preview */}
+        <Section spacing="sm">
+          <Container className="space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl font-bold text-ink">
+                  Nearby neighborhood stores
+                </h2>
+                <p className="text-sm text-ink-muted">
+                  Independent markets, bakeries, and creameries ready for
+                  delivery.
+                </p>
+              </div>
+              <Badge variant="primary">{vendors.length} local vendors</Badge>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {vendors.map((vendor) => (
+                <VendorCard key={vendor.id} vendor={vendor} />
+              ))}
+            </div>
+          </Container>
+        </Section>
+
+        {/* Featured Shelf Preview */}
+        <Section spacing="md">
+          <Container className="space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl font-bold text-ink">
+                  Fresh on the shelf today
+                </h2>
+                <p className="text-sm text-ink-muted">
+                  Sample catalog items wired through typed services and mock
+                  data.
+                </p>
+              </div>
+              <Badge variant="neutral">Foundational preview</Badge>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </Container>
+        </Section>
       </main>
+
+      <SiteFooter />
     </div>
   );
 }

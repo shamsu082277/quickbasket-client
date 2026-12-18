@@ -1,26 +1,119 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Surface & Canvas Tokens */
+  --qb-canvas: #faf8f4;
+  --qb-surface: #ffffff;
+  --qb-surface-muted: #f2ede3;
+  --qb-surface-elevated: #ffffff;
+
+  /* Ink / Typography Tokens */
+  --qb-ink: #16211b;
+  --qb-ink-muted: #4b5b52;
+  --qb-ink-subtle: #738279;
+
+  /* Brand Primary: Botanical Market Green */
+  --qb-primary: #15693b;
+  --qb-primary-hover: #0f522d;
+  --qb-primary-soft: #e6f4ec;
+  --qb-primary-ink: #0e4a29;
+
+  /* Brand Accent: Harvest Clementine */
+  --qb-accent: #e46317;
+  --qb-accent-hover: #c9520d;
+  --qb-accent-soft: #fff0e6;
+  --qb-accent-ink: #993b06;
+
+  /* Semantic Feedback */
+  --qb-success: #15803d;
+  --qb-success-soft: #dcfce7;
+  --qb-warning: #b45309;
+  --qb-warning-soft: #fef3c7;
+  --qb-danger: #b91c1c;
+  --qb-danger-soft: #fee2e2;
+
+  /* Borders & Focus */
+  --qb-border: #e5dfd2;
+  --qb-border-strong: #cfc7b6;
+  --qb-ring: #15693b;
+
+  /* Elevation */
+  --qb-shadow-sm: 0 1px 2px rgb(22 33 27 / 0.05);
+  --qb-shadow-card: 0 4px 16px -4px rgb(22 33 27 / 0.07),
+    0 1px 3px rgb(22 33 27 / 0.04);
+  --qb-shadow-elevated: 0 14px 32px -10px rgb(22 33 27 / 0.12),
+    0 4px 10px -2px rgb(22 33 27 / 0.05);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--qb-canvas);
+  --color-surface: var(--qb-surface);
+  --color-surface-muted: var(--qb-surface-muted);
+  --color-surface-elevated: var(--qb-surface-elevated);
+
+  --color-ink: var(--qb-ink);
+  --color-ink-muted: var(--qb-ink-muted);
+  --color-ink-subtle: var(--qb-ink-subtle);
+
+  --color-primary: var(--qb-primary);
+  --color-primary-hover: var(--qb-primary-hover);
+  --color-primary-soft: var(--qb-primary-soft);
+  --color-primary-ink: var(--qb-primary-ink);
+
+  --color-accent: var(--qb-accent);
+  --color-accent-hover: var(--qb-accent-hover);
+  --color-accent-soft: var(--qb-accent-soft);
+  --color-accent-ink: var(--qb-accent-ink);
+
+  --color-success: var(--qb-success);
+  --color-success-soft: var(--qb-success-soft);
+  --color-warning: var(--qb-warning);
+  --color-warning-soft: var(--qb-warning-soft);
+  --color-danger: var(--qb-danger);
+  --color-danger-soft: var(--qb-danger-soft);
+
+  --color-border: var(--qb-border);
+  --color-border-strong: var(--qb-border-strong);
+  --color-ring: var(--qb-ring);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-plus-jakarta), var(--font-inter), ui-sans-serif,
+    system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular,
+    monospace;
+
+  --shadow-xs: var(--qb-shadow-sm);
+  --shadow-card: var(--qb-shadow-card);
+  --shadow-elevated: var(--qb-shadow-elevated);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--qb-canvas);
+    color: var(--qb-ink);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background-color: var(--qb-primary-soft);
+    color: var(--qb-primary-ink);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

@@ -1,0 +1,31 @@
+export type ProductTag =
+  | "organic"
+  | "local"
+  | "harvest-deal"
+  | "fresh-today"
+  | "artisan";
+
+export interface Category {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  itemCount: number;
+  iconName: "leaf" | "croissant" | "milk" | "fish" | "jar" | "apple";
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  vendorId: string;
+  vendorName: string;
+  categorySlug: string;
+  unitLabel: string;
+  priceCents: number;
+  compareAtPriceCents?: number;
+  inStock: boolean;
+  stockCount?: number;
+  tags: ProductTag[];
+  originNote?: string;
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { Badge, Button, Card } from "@/components";
 import { formatCurrency } from "@/lib";
 import type { Product, ProductTag } from "@/types";
@@ -52,8 +53,16 @@ export function ProductCard({
     >
       <div>
         <div
-          className={`relative flex h-34 flex-col justify-between rounded-xl border border-border/60 bg-gradient-to-br ${gradientTint} p-3`}
+          className={`relative h-36 overflow-hidden rounded-xl border border-border/60 bg-gradient-to-br ${gradientTint}`}
         >
+          <Image
+            src={product.imageUrl}
+            alt={product.name}
+            fill
+            sizes="(max-width: 640px) 100vw, 50vw"
+            className="object-cover transition-transform duration-300 hover:scale-105"
+          />
+          <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-ink/35 via-transparent to-ink/15 p-3">
           <div className="flex flex-wrap gap-1.5">
             {product.tags.slice(0, 2).map((tag) => {
               const meta = TAG_META[tag];
@@ -75,7 +84,7 @@ export function ProductCard({
             )}
             <span
               aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface/85 text-primary-ink shadow-xs"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface/90 text-primary-ink shadow-xs"
             >
               <svg
                 viewBox="0 0 24 24"
@@ -90,6 +99,7 @@ export function ProductCard({
                 <path d="M9 10V7a3 3 0 0 1 6 0v3" />
               </svg>
             </span>
+          </div>
           </div>
         </div>
 

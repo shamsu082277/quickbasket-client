@@ -1,92 +1,135 @@
+import Image from "next/image";
+import Link from "next/link";
 import {
   Badge,
   Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components";
+import { ROUTES } from "@/constants";
 import { formatCurrency, formatDeliveryEta, formatDistanceKm } from "@/lib";
-import type { Vendor } from "@/types";
+import type { Vendor, VendorCategory } from "@/types";
+import { TARGET_DELIVERY_MINUTES } from "../utils/shop-discovery";
 
-const ACCENT_SURFACE: Record<Vendor["accentTone"], string> = {
-  emerald: "bg-primary-soft text-primary-ink",
-  clementine: "bg-accent-soft text-accent-ink",
-  ochre: "bg-warning-soft text-warning",
-  sage: "bg-surface-muted text-ink-muted",
+const CATEGORY_LABELS: Record<VendorCategory, string> = {
+  "organic-grocer": "Organic grocer",
+  bakery: "Bakery",
+  "butcher-seafood": "Butcher & seafood",
+  "dairy-creamery": "Dairy & creamery",
+  "pantry-specialty": "Specialty pantry",
+  "farmers-stand": "Farmers' market",
 };
 
 export interface VendorCardProps {
   vendor: Vendor;
+  meetsDeliveryTarget?: boolean;
 }
 
-export function VendorCard({ vendor }: VendorCardProps) {
-  const isClosingSoon = vendor.status === "closing-soon";
+export function VendorCard({
+  vendor,
+  meetsDeliveryTarget = false,
+}: VendorCardProps) {
+  const isAvailable = vendor.status !== "closed";
+  const availabilityLabel =
+    vendor.status === "closed"
+      ? "Closed"
+      : vendor.status === "closing-soon"
+        ? `Closing ${vendor.openUntil}`
+        : "Open now";
 
   return (
-    <Card variant="interactive" className="flex h-full flex-col justify-between">
-      <div>
-        <CardHeader>
-          <div className="flex items-start justify-between gap-3">
-            <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-sm font-bold ${ACCENT_SURFACE[vendor.accentTone]}`}
+    <Card
+      variant="interactive"
+      padding="none"
+      className="flex h-full flex-col overflow-hidden"
+    >
+      <div className="relative h-44 overflow-hidden bg-surface-muted">
+        <Image
+          src={vendor.coverImageUrl}
+          alt={`${vendor.name} shop`}
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover transition-transform duration-300 hover:scale-105"
+        />
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
+          <Badge
+            variant={isAvailable ? "success" : "neutral"}
+            className="bg-white/95 shadow-sm"
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${isAvailable ? "bg-success" : "bg-ink-subtle"}`}
               aria-hidden="true"
-            >
-              {vendor.name.slice(0, 2).toUpperCase()}
-            </div>
-
-            <div className="flex flex-wrap justify-end gap-1.5">
-              {vendor.isExpress && (
-                <Badge variant="accent" size="sm">
-                  Express
-                </Badge>
-              )}
-              <Badge variant={isClosingSoon ? "warning" : "primary"} size="sm">
-                {isClosingSoon
-                  ? `Closes ${vendor.openUntil}`
-                  : formatDeliveryEta(vendor.etaMinutesMin, vendor.etaMinutesMax)}
-              </Badge>
-            </div>
-          </div>
-
-          <div className="mt-2.5 space-y-1">
-            <CardTitle className="text-base">{vendor.name}</CardTitle>
-            <p className="text-xs font-medium text-ink-subtle">
-              {vendor.neighborhood} • {formatDistanceKm(vendor.distanceKm)} away
-              {" • "}Open until {vendor.openUntil}
-            </p>
-          </div>
-        </CardHeader>
-
-        <CardContent className="mt-3">
-          <p className="line-clamp-2 text-sm leading-relaxed text-ink-muted">
-            {vendor.tagline}
-          </p>
-
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {vendor.specialtyHighlights.map((item) => (
-              <Badge key={item} variant="neutral" size="sm">
-                {item}
-              </Badge>
-            ))}
-          </div>
-        </CardContent>
+            />
+            {availabilityLabel}
+          </Badge>
+          <Badge
+            variant={meetsDeliveryTarget ? "primary" : "warning"}
+            className="shadow-sm"
+          >
+            {meetsDeliveryTarget
+              ? `Under ${TARGET_DELIVERY_MINUTES} min`
+              : formatDeliveryEta(
+                  vendor.etaMinutesMin,
+                  vendor.etaMinutesMax,
+                )}
+          </Badge>
+        </div>
+        {vendor.isExpress && (
+          <Badge
+            variant="accent"
+            className="absolute bottom-3 left-3 bg-white/95 shadow-sm"
+          >
+            QuickBasket Express
+          </Badge>
+        )}
       </div>
 
-      <CardFooter className="text-xs text-ink-muted">
-        <span className="font-medium text-ink tabular-nums">
-          ★ {vendor.rating.toFixed(1)}{" "}
-          <span className="font-normal text-ink-subtle">
-            ({vendor.reviewCount})
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-primary-ink">
+              {CATEGORY_LABELS[vendor.category]}
+            </p>
+            <h3 className="mt-1 font-display text-lg font-bold leading-snug text-ink">
+              {vendor.name}
+            </h3>
+          </div>
+          <span className="shrink-0 rounded-lg bg-warning-soft/70 px-2 py-1 text-sm font-bold text-ink tabular-nums">
+            ★ {vendor.rating.toFixed(1)}
           </span>
-        </span>
-        <span className="tabular-nums text-right">
-          {formatCurrency(vendor.deliveryFeeCents)} delivery
-          {vendor.freeDeliveryThresholdCents
-            ? ` • Free over ${formatCurrency(vendor.freeDeliveryThresholdCents)}`
-            : ""}
-        </span>
-      </CardFooter>
+        </div>
+
+        <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-relaxed text-ink-muted">
+          {vendor.tagline}
+        </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border/70 py-3 text-xs font-medium text-ink-subtle">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="text-primary" aria-hidden="true">⌖</span>
+            {formatDistanceKm(vendor.distanceKm)} away
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="text-primary" aria-hidden="true">★</span>
+            {vendor.reviewCount} reviews
+          </span>
+          {vendor.minimumOrderCents > 0 && (
+            <span>
+              Min. {formatCurrency(vendor.minimumOrderCents)}
+            </span>
+          )}
+        </div>
+
+        {!meetsDeliveryTarget && isAvailable && (
+          <p className="mt-2 text-xs font-medium text-warning">
+            Delivery is outside the {TARGET_DELIVERY_MINUTES}-minute target
+          </p>
+        )}
+
+        <Link
+          href={ROUTES.storeDetail(vendor.slug)}
+          className="mt-auto inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+        >
+          View Shop
+        </Link>
+      </div>
     </Card>
   );
 }

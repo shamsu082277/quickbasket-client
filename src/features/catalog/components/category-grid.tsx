@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { Card } from "@/components";
 import { cn } from "@/lib";
@@ -156,7 +157,7 @@ export function CategoryGrid({
             variant="interactive"
             padding="sm"
             className={cn(
-              "flex h-full flex-col justify-between gap-3 text-left",
+              "group flex h-full flex-col justify-between gap-3 text-left",
               isSelected &&
                 "border-primary bg-primary-soft/45 ring-1 ring-primary/30",
             )}
@@ -175,6 +176,15 @@ export function CategoryGrid({
               <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-ink-subtle tabular-nums">
                 {category.itemCount} items
               </span>
+            </div>
+            <div className="relative h-24 overflow-hidden rounded-xl bg-surface-muted">
+              <Image
+                src={category.imageUrl}
+                alt=""
+                fill
+                sizes="(max-width: 640px) 50vw, 25vw"
+                className="object-cover transition-transform duration-300 group-hover:scale-105"
+              />
             </div>
             <div>
               <h3 className="font-display text-sm font-semibold text-ink sm:text-base">

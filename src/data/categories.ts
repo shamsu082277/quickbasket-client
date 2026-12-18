@@ -7,6 +7,7 @@ export const MOCK_CATEGORIES: Category[] = [
     name: "Fresh Produce",
     description: "Farm-picked greens, orchard fruit, and culinary herbs",
     itemCount: 148,
+    imageUrl: "/images/categories/cat-produce.jpg",
     iconName: "leaf",
   },
   {
@@ -15,6 +16,7 @@ export const MOCK_CATEGORIES: Category[] = [
     name: "Bakery & Bread",
     description: "Morning sourdough loaves, croissants, and bagels",
     itemCount: 64,
+    imageUrl: "/images/categories/cat-bakery.jpg",
     iconName: "croissant",
   },
   {
@@ -23,6 +25,7 @@ export const MOCK_CATEGORIES: Category[] = [
     name: "Dairy & Eggs",
     description: "Pasture-raised eggs, glass-bottle milk, and cheeses",
     itemCount: 82,
+    imageUrl: "/images/categories/cat-dairy.jpg",
     iconName: "milk",
   },
   {
@@ -31,6 +34,7 @@ export const MOCK_CATEGORIES: Category[] = [
     name: "Butcher & Seafood",
     description: "Day-boat fillets and local pasture-raised cuts",
     itemCount: 51,
+    imageUrl: "/images/categories/cat-seafood.jpg",
     iconName: "fish",
   },
   {
@@ -39,6 +43,7 @@ export const MOCK_CATEGORIES: Category[] = [
     name: "Pantry Staples",
     description: "Cold-pressed oils, grains, pasta, and jar sauces",
     itemCount: 210,
+    imageUrl: "/images/categories/cat-pantry.jpg",
     iconName: "jar",
   },
   {
@@ -47,6 +52,7 @@ export const MOCK_CATEGORIES: Category[] = [
     name: "Organic & Local",
     description: "Small-batch neighborhood harvests and raw honey",
     itemCount: 95,
+    imageUrl: "/images/categories/cat-organic.jpg",
     iconName: "apple",
   },
   {
@@ -55,6 +61,7 @@ export const MOCK_CATEGORIES: Category[] = [
     name: "Coffee & Drinks",
     description: "Small-roaster beans, pressed juices, and kombucha",
     itemCount: 73,
+    imageUrl: "/images/categories/cat-beverages.jpg",
     iconName: "coffee",
   },
   {
@@ -63,6 +70,7 @@ export const MOCK_CATEGORIES: Category[] = [
     name: "Deli & Prepared",
     description: "House-made hummus, fresh salads, and soup quarts",
     itemCount: 44,
+    imageUrl: "/images/categories/cat-deli.jpg",
     iconName: "salad",
   },
 ];

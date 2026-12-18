@@ -16,8 +16,8 @@ export const MOCK_VENDORS: Vendor[] = [
       "zone-meadow-valley",
     ],
     distanceKm: 0.8,
-    etaMinutesMin: 15,
-    etaMinutesMax: 25,
+    etaMinutesMin: 8,
+    etaMinutesMax: 10,
     openUntil: "9:00 PM",
     rating: 4.9,
     reviewCount: 412,
@@ -29,6 +29,7 @@ export const MOCK_VENDORS: Vendor[] = [
     isExpress: true,
     badges: ["Express 20 min", "Organic Certified"],
     specialtyHighlights: ["Heirloom greens", "Bulk grains", "Local apples"],
+    coverImageUrl: "/images/shops/shop-greenleaf.jpg",
     accentTone: "emerald",
   },
   {
@@ -59,6 +60,7 @@ export const MOCK_VENDORS: Vendor[] = [
     isExpress: true,
     badges: ["Baked at Dawn", "Local Favorite"],
     specialtyHighlights: ["Country sourdough", "Rye loaves", "Brioche buns"],
+    coverImageUrl: "/images/shops/shop-hearth.jpg",
     accentTone: "clementine",
   },
   {
@@ -88,6 +90,7 @@ export const MOCK_VENDORS: Vendor[] = [
     isFeatured: true,
     badges: ["Cold-Chain Packed", "Zero-Waste Glass"],
     specialtyHighlights: ["Glass-bottle milk", "Heritage eggs", "Aged cheddar"],
+    coverImageUrl: "/images/shops/shop-meadowbrook.jpg",
     accentTone: "ochre",
   },
   {
@@ -112,6 +115,7 @@ export const MOCK_VENDORS: Vendor[] = [
     isFeatured: false,
     badges: ["Daily Catch", "Ice-Packed"],
     specialtyHighlights: ["Sockeye salmon", "Dry-aged cuts", "Herb butter"],
+    coverImageUrl: "/images/shops/shop-harbor.jpg",
     accentTone: "sage",
   },
   {
@@ -136,6 +140,7 @@ export const MOCK_VENDORS: Vendor[] = [
     isFeatured: true,
     badges: ["House Deli", "In-Store Pricing"],
     specialtyHighlights: ["Cold-pressed oil", "Whipped hummus", "Dry spices"],
+    coverImageUrl: "/images/shops/shop-saffron.jpg",
     accentTone: "clementine",
   },
   {
@@ -154,8 +159,8 @@ export const MOCK_VENDORS: Vendor[] = [
       "zone-meadow-valley",
     ],
     distanceKm: 1.1,
-    etaMinutesMin: 18,
-    etaMinutesMax: 28,
+    etaMinutesMin: 8,
+    etaMinutesMax: 10,
     openUntil: "7:00 PM",
     rating: 4.9,
     reviewCount: 315,
@@ -167,6 +172,7 @@ export const MOCK_VENDORS: Vendor[] = [
     isExpress: true,
     badges: ["Picked This Morning", "Express"],
     specialtyHighlights: ["Cherry tomatoes", "Wildflower honey", "Baby kale"],
+    coverImageUrl: "/images/shops/shop-sunridge.jpg",
     accentTone: "emerald",
   },
 ];

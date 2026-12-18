@@ -22,7 +22,12 @@ import {
   LocationSelector,
   useDeliveryLocation,
 } from "@/features/location";
-import { VendorCard } from "@/features/vendors";
+import {
+  DEFAULT_DISCOVERY_RADIUS_KM,
+  getNearbyShops,
+  TARGET_DELIVERY_MINUTES,
+  VendorCard,
+} from "@/features/vendors";
 import type { Category, Product, Vendor } from "@/types";
 import { DeliveryBenefitsSection } from "./delivery-benefits-section";
 import { HowItWorksSection } from "./how-it-works-section";
@@ -60,6 +65,11 @@ export function HomeStorefront({
     const zoneId = selectedLocation.zone.id;
     return vendors.filter((vendor) => vendor.eligibleZoneIds.includes(zoneId));
   }, [selectedLocation.serviceable, selectedLocation.zone, vendors]);
+
+  const nearbyShops = useMemo(
+    () => getNearbyShops(vendors, selectedLocation),
+    [vendors, selectedLocation],
+  );
 
   const featuredProducts = useMemo(() => {
     const baseProducts = products.filter((product) => product.isFeatured);
@@ -207,31 +217,30 @@ export function HomeStorefront({
           onUpdateQuantity={handleUpdateQuantity}
         />
 
-        {/* 4. Nearby Eligible Shops */}
+        {/* 4. Nearby Shops */}
         <Section id="nearby-shops" spacing="md">
           <Container className="space-y-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
-                    variant={eligibleVendors.length > 0 ? "primary" : "warning"}
+                    variant={nearbyShops.length > 0 ? "primary" : "warning"}
                     size="sm"
                   >
-                    {eligibleVendors.length}{" "}
-                    {eligibleVendors.length === 1 ? "shop" : "shops"} delivering
-                    now
+                    {nearbyShops.filter((shop) => shop.meetsDeliveryTarget).length}{" "}
+                    within {TARGET_DELIVERY_MINUTES} min
                   </Badge>
                   <span className="text-xs font-medium text-ink-subtle">
                     to {selectedLocation.displayAddress}
                   </span>
                 </div>
                 <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Nearby eligible neighborhood shops
+                  Find your neighborhood shops
                 </h2>
                 <p className="text-sm text-ink-muted">
-                  {selectedLocation.serviceable && selectedLocation.zone
-                    ? `${selectedLocation.zone.summary}. Pick from any store below for direct local delivery.`
-                    : "No neighborhood partner shops currently cover this area. Switch delivery location to browse active stores."}
+                  {nearbyShops.length > 0
+                    ? `Browse shops within ${DEFAULT_DISCOVERY_RADIUS_KM} km. The closest stores meeting our ${TARGET_DELIVERY_MINUTES}-minute delivery target appear first.`
+                    : `No nearby shops found within ${DEFAULT_DISCOVERY_RADIUS_KM} km for this delivery location. Try another area to discover local stores.`}
                 </p>
               </div>
 
@@ -245,10 +254,14 @@ export function HomeStorefront({
               </Button>
             </div>
 
-            {eligibleVendors.length > 0 ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {eligibleVendors.map((vendor) => (
-                  <VendorCard key={vendor.id} vendor={vendor} />
+            {nearbyShops.length > 0 ? (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {nearbyShops.map(({ vendor, meetsDeliveryTarget }) => (
+                  <VendorCard
+                    key={vendor.id}
+                    vendor={vendor}
+                    meetsDeliveryTarget={meetsDeliveryTarget}
+                  />
                 ))}
               </div>
             ) : (
@@ -259,13 +272,12 @@ export function HomeStorefront({
               >
                 <div className="space-y-1">
                   <h3 className="font-display text-lg font-bold text-ink">
-                    No nearby shops service this location yet
+                    No nearby shops in your delivery area yet
                   </h3>
                   <p className="max-w-xl text-sm text-ink-muted">
-                    QuickBasket is expanding to new towns, villages, and rural
-                    routes every month. Try selecting Greenwood District (98103),
-                    Maple Corner (98115), Cedar Creek Village (98014), or Meadow
-                    Valley Rural Route (98072).
+                    QuickBasket is growing its local network. Choose a different
+                    delivery location to check for shops within the{" "}
+                    {DEFAULT_DISCOVERY_RADIUS_KM} km discovery radius.
                   </p>
                 </div>
                 <Button variant="primary" onClick={openLocationModal}>

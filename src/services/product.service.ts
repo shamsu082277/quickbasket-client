@@ -21,3 +21,7 @@ export async function getFeaturedProducts(
     (product) => product.categorySlug === categorySlug,
   );
 }
+
+export async function getProductsByVendor(vendorId: string): Promise<Product[]> {
+  return MOCK_PRODUCTS.filter((product) => product.vendorId === vendorId);
+}

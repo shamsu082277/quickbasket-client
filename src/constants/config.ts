@@ -6,6 +6,7 @@ export const APP_CONFIG = {
   defaultDeliveryRadiusKm: 8,
   storageKeys: {
     deliveryZone: "qb_delivery_zone",
+    deliveryLocation: "qb_delivery_location",
     cartDraft: "qb_cart_draft",
   },
 } as const;

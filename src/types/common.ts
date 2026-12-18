@@ -5,16 +5,6 @@ export interface Coordinates {
   lng: number;
 }
 
-export interface DeliveryZone {
-  id: string;
-  label: string;
-  postalCode: string;
-  city: string;
-  etaWindow: string;
-  summary: string;
-  coordinates?: Coordinates;
-}
-
 export interface PaginationMeta {
   page: number;
   limit: number;

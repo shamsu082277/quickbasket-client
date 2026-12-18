@@ -1,3 +1,5 @@
+"use client";
+
 import { Badge, Button, Card } from "@/components";
 import { formatCurrency } from "@/lib";
 import type { Product, ProductTag } from "@/types";
@@ -13,19 +15,45 @@ const TAG_META: Record<
   artisan: { label: "Artisan", variant: "neutral" },
 };
 
+const AISLE_TINT: Record<string, string> = {
+  "fresh-produce": "from-primary-soft/80 to-surface-muted/70",
+  "bakery-bread": "from-accent-soft/85 to-surface-muted/70",
+  "dairy-eggs": "from-warning-soft/75 to-surface-muted/60",
+  "butcher-seafood": "from-surface-muted to-primary-soft/40",
+  "pantry-staples": "from-accent-soft/55 to-warning-soft/50",
+  "organic-local": "from-success-soft/70 to-surface-muted/65",
+  "coffee-beverages": "from-surface-muted to-accent-soft/45",
+  "deli-prepared": "from-primary-soft/60 to-accent-soft/45",
+};
+
 export interface ProductCardProps {
   product: Product;
+  quantity?: number;
+  onUpdateQuantity?: (productId: string, delta: number) => void;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({
+  product,
+  quantity = 0,
+  onUpdateQuantity,
+}: ProductCardProps) {
   const hasDiscount =
     product.compareAtPriceCents !== undefined &&
     product.compareAtPriceCents > product.priceCents;
 
+  const gradientTint =
+    AISLE_TINT[product.categorySlug] ?? "from-surface-muted to-canvas";
+
   return (
-    <Card variant="default" padding="sm" className="flex h-full flex-col justify-between">
+    <Card
+      variant="interactive"
+      padding="sm"
+      className="flex h-full flex-col justify-between"
+    >
       <div>
-        <div className="relative flex h-32 items-end justify-between rounded-xl border border-border/60 bg-surface-muted/75 p-3">
+        <div
+          className={`relative flex h-34 flex-col justify-between rounded-xl border border-border/60 bg-gradient-to-br ${gradientTint} p-3`}
+        >
           <div className="flex flex-wrap gap-1.5">
             {product.tags.slice(0, 2).map((tag) => {
               const meta = TAG_META[tag];
@@ -36,18 +64,40 @@ export function ProductCard({ product }: ProductCardProps) {
               );
             })}
           </div>
-          {product.originNote && (
-            <span className="rounded-md bg-surface/90 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-              {product.originNote}
+
+          <div className="flex items-end justify-between gap-2">
+            {product.originNote ? (
+              <span className="rounded-lg border border-border/60 bg-surface/92 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                {product.originNote}
+              </span>
+            ) : (
+              <span />
+            )}
+            <span
+              aria-hidden="true"
+              className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface/85 text-primary-ink shadow-xs"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+              >
+                <path d="M5 10h14l-1.5 9h-11Z" />
+                <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+              </svg>
             </span>
-          )}
+          </div>
         </div>
 
         <div className="mt-3 space-y-1">
           <p className="text-xs font-medium text-primary-ink">
             {product.vendorName}
           </p>
-          <h3 className="font-display text-sm font-semibold leading-snug text-ink">
+          <h3 className="font-display text-sm font-semibold leading-snug text-ink sm:text-[15px]">
             {product.name}
           </h3>
           <p className="text-xs text-ink-subtle">{product.unitLabel}</p>
@@ -66,14 +116,39 @@ export function ProductCard({ product }: ProductCardProps) {
           )}
         </div>
 
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={!product.inStock}
-          aria-label={`Add ${product.name} to basket`}
-        >
-          {product.inStock ? "+ Add" : "Sold out"}
-        </Button>
+        {quantity > 0 && onUpdateQuantity ? (
+          <div className="inline-flex items-center rounded-lg border border-primary/30 bg-primary-soft/60 p-0.5">
+            <button
+              type="button"
+              onClick={() => onUpdateQuantity(product.id, -1)}
+              aria-label={`Decrease quantity of ${product.name}`}
+              className="flex h-7 w-7 items-center justify-center rounded-md text-sm font-semibold text-primary-ink hover:bg-surface cursor-pointer"
+            >
+              −
+            </button>
+            <span className="min-w-6 text-center text-xs font-bold text-primary-ink tabular-nums">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              onClick={() => onUpdateQuantity(product.id, 1)}
+              aria-label={`Increase quantity of ${product.name}`}
+              className="flex h-7 w-7 items-center justify-center rounded-md text-sm font-semibold text-primary-ink hover:bg-surface cursor-pointer"
+            >
+              +
+            </button>
+          </div>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={!product.inStock}
+            onClick={() => onUpdateQuantity?.(product.id, 1)}
+            aria-label={`Add ${product.name} to basket`}
+          >
+            {product.inStock ? "+ Add" : "Sold out"}
+          </Button>
+        )}
       </div>
     </Card>
   );

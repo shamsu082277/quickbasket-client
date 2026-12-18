@@ -1,4 +1,11 @@
-import { Badge, Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components";
+import {
+  Badge,
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components";
 import { formatCurrency, formatDeliveryEta, formatDistanceKm } from "@/lib";
 import type { Vendor } from "@/types";
 
@@ -22,25 +29,31 @@ export function VendorCard({ vendor }: VendorCardProps) {
         <CardHeader>
           <div className="flex items-start justify-between gap-3">
             <div
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-base font-bold ${ACCENT_SURFACE[vendor.accentTone]}`}
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl font-display text-sm font-bold ${ACCENT_SURFACE[vendor.accentTone]}`}
               aria-hidden="true"
             >
               {vendor.name.slice(0, 2).toUpperCase()}
             </div>
 
             <div className="flex flex-wrap justify-end gap-1.5">
+              {vendor.isExpress && (
+                <Badge variant="accent" size="sm">
+                  Express
+                </Badge>
+              )}
               <Badge variant={isClosingSoon ? "warning" : "primary"} size="sm">
                 {isClosingSoon
-                  ? "Closing soon"
+                  ? `Closes ${vendor.openUntil}`
                   : formatDeliveryEta(vendor.etaMinutesMin, vendor.etaMinutesMax)}
               </Badge>
             </div>
           </div>
 
-          <div className="mt-2 space-y-1">
+          <div className="mt-2.5 space-y-1">
             <CardTitle className="text-base">{vendor.name}</CardTitle>
             <p className="text-xs font-medium text-ink-subtle">
               {vendor.neighborhood} • {formatDistanceKm(vendor.distanceKm)} away
+              {" • "}Open until {vendor.openUntil}
             </p>
           </div>
         </CardHeader>
@@ -51,9 +64,9 @@ export function VendorCard({ vendor }: VendorCardProps) {
           </p>
 
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {vendor.badges.map((badge) => (
-              <Badge key={badge} variant="neutral" size="sm">
-                {badge}
+            {vendor.specialtyHighlights.map((item) => (
+              <Badge key={item} variant="neutral" size="sm">
+                {item}
               </Badge>
             ))}
           </div>
@@ -67,9 +80,11 @@ export function VendorCard({ vendor }: VendorCardProps) {
             ({vendor.reviewCount})
           </span>
         </span>
-        <span className="tabular-nums">
-          Min {formatCurrency(vendor.minimumOrderCents)} •{" "}
-          {formatCurrency(vendor.deliveryFeeCents)} fee
+        <span className="tabular-nums text-right">
+          {formatCurrency(vendor.deliveryFeeCents)} delivery
+          {vendor.freeDeliveryThresholdCents
+            ? ` • Free over ${formatCurrency(vendor.freeDeliveryThresholdCents)}`
+            : ""}
         </span>
       </CardFooter>
     </Card>

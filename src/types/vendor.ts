@@ -30,5 +30,6 @@ export interface Vendor {
   isExpress?: boolean;
   badges: string[];
   specialtyHighlights: string[];
+  coverImageUrl: string;
   accentTone: "emerald" | "clementine" | "ochre" | "sage";
 }

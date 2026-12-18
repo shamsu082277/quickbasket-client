@@ -11,6 +11,7 @@ export interface Category {
   name: string;
   description: string;
   itemCount: number;
+  imageUrl: string;
   iconName:
     | "leaf"
     | "croissant"
@@ -35,6 +36,7 @@ export interface Product {
   inStock: boolean;
   stockCount?: number;
   isFeatured?: boolean;
+  imageUrl: string;
   tags: ProductTag[];
   originNote?: string;
 }

@@ -18,10 +18,12 @@ export function getNearbyShops(
     return [];
   }
 
+  const zoneId = location.zone.id;
+
   return vendors
     .filter(
       (vendor) =>
-        vendor.eligibleZoneIds.includes(location.zone!.id) &&
+        vendor.eligibleZoneIds.includes(zoneId) &&
         vendor.distanceKm <= radiusKm,
     )
     .map((vendor) => ({

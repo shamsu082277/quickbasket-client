@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Badge, Button, Card } from "@/components";
+import { ROUTES } from "@/constants";
 import { formatCurrency } from "@/lib";
 import type { Product, ProductTag } from "@/types";
 
@@ -29,12 +31,14 @@ const AISLE_TINT: Record<string, string> = {
 
 export interface ProductCardProps {
   product: Product;
+  categoryName?: string;
   quantity?: number;
   onUpdateQuantity?: (productId: string, delta: number) => void;
 }
 
 export function ProductCard({
   product,
+  categoryName,
   quantity = 0,
   onUpdateQuantity,
 }: ProductCardProps) {
@@ -44,6 +48,21 @@ export function ProductCard({
 
   const gradientTint =
     AISLE_TINT[product.categorySlug] ?? "from-surface-muted to-canvas";
+  const productCategory =
+    categoryName ?? product.categorySlug.replaceAll("-", " ");
+  const stockLabel = !product.inStock
+    ? "Out of stock"
+    : product.stockCount !== undefined && product.stockCount <= 5
+      ? `Only ${product.stockCount} left`
+      : "In stock";
+  const discountPercent =
+    hasDiscount && product.compareAtPriceCents
+      ? Math.round(
+          ((product.compareAtPriceCents - product.priceCents) /
+            product.compareAtPriceCents) *
+            100,
+        )
+      : 0;
 
   return (
     <Card
@@ -55,62 +74,88 @@ export function ProductCard({
         <div
           className={`relative h-36 overflow-hidden rounded-xl border border-border/60 bg-gradient-to-br ${gradientTint}`}
         >
-          <Image
-            src={product.imageUrl}
-            alt={product.name}
-            fill
-            sizes="(max-width: 640px) 100vw, 50vw"
-            className="object-cover transition-transform duration-300 hover:scale-105"
-          />
-          <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-ink/35 via-transparent to-ink/15 p-3">
-          <div className="flex flex-wrap gap-1.5">
-            {product.tags.slice(0, 2).map((tag) => {
-              const meta = TAG_META[tag];
-              return (
-                <Badge key={tag} variant={meta.variant} size="sm">
-                  {meta.label}
-                </Badge>
-              );
-            })}
-          </div>
-
-          <div className="flex items-end justify-between gap-2">
-            {product.originNote ? (
-              <span className="rounded-lg border border-border/60 bg-surface/92 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-                {product.originNote}
-              </span>
-            ) : (
-              <span />
-            )}
-            <span
-              aria-hidden="true"
-              className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface/90 text-primary-ink shadow-xs"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4"
+          <Link
+            href={ROUTES.productDetail(product.slug)}
+            aria-label={`View ${product.name} details`}
+            className="absolute inset-0"
+          >
+            <Image
+              src={product.imageUrl}
+              alt={product.name}
+              fill
+              sizes="(max-width: 640px) 100vw, 50vw"
+              className="object-cover transition-transform duration-300 hover:scale-105"
+            />
+          </Link>
+          <div className="pointer-events-none absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-ink/35 via-transparent to-ink/15 p-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {product.tags.slice(0, 2).map((tag) => {
+                  const meta = TAG_META[tag];
+                  return (
+                    <Badge key={tag} variant={meta.variant} size="sm">
+                      {meta.label}
+                    </Badge>
+                  );
+                })}
+                {discountPercent > 0 && (
+                  <Badge variant="accent" size="sm">
+                    {discountPercent}% off
+                  </Badge>
+                )}
+              </div>
+              <Badge
+                variant={product.inStock ? "success" : "danger"}
+                size="sm"
               >
-                <path d="M5 10h14l-1.5 9h-11Z" />
-                <path d="M9 10V7a3 3 0 0 1 6 0v3" />
-              </svg>
-            </span>
-          </div>
+                {stockLabel}
+              </Badge>
+            </div>
+
+            <div className="flex items-end justify-between gap-2">
+              {product.originNote ? (
+                <span className="rounded-lg border border-border/60 bg-surface/92 px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                  {product.originNote}
+                </span>
+              ) : (
+                <span />
+              )}
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface/90 text-primary-ink shadow-xs"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4"
+                >
+                  <path d="M5 10h14l-1.5 9h-11Z" />
+                  <path d="M9 10V7a3 3 0 0 1 6 0v3" />
+                </svg>
+              </span>
+            </div>
           </div>
         </div>
 
         <div className="mt-3 space-y-1">
-          <p className="text-xs font-medium text-primary-ink">
-            {product.vendorName}
+          <p className="text-xs font-medium capitalize text-primary-ink">
+            {productCategory}
           </p>
           <h3 className="font-display text-sm font-semibold leading-snug text-ink sm:text-[15px]">
-            {product.name}
+            <Link
+              href={ROUTES.productDetail(product.slug)}
+              className="hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {product.name}
+            </Link>
           </h3>
-          <p className="text-xs text-ink-subtle">{product.unitLabel}</p>
+          <p className="text-xs text-ink-subtle">
+            {product.vendorName} · {product.unitLabel}
+          </p>
         </div>
       </div>
 

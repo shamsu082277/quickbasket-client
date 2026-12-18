@@ -13,15 +13,11 @@ import type { Category, Product } from "@/types";
 export interface ShopProductCatalogProps {
   products: Product[];
   categories: Category[];
-  quantities: Record<string, number>;
-  onUpdateQuantity: (productId: string, delta: number) => void;
 }
 
 export function ShopProductCatalog({
   products,
   categories,
-  quantities,
-  onUpdateQuantity,
 }: ShopProductCatalogProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -196,8 +192,6 @@ export function ShopProductCatalog({
                   (category) => category.slug === product.categorySlug,
                 )?.name
               }
-              quantity={quantities[product.id] ?? 0}
-              onUpdateQuantity={onUpdateQuantity}
             />
           ))}
         </div>

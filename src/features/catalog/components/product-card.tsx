@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge, Button, Card } from "@/components";
 import { ROUTES } from "@/constants";
+import { useCart } from "@/features/cart";
 import { formatCurrency } from "@/lib";
 import type { Product, ProductTag } from "@/types";
 
@@ -32,16 +33,12 @@ const AISLE_TINT: Record<string, string> = {
 export interface ProductCardProps {
   product: Product;
   categoryName?: string;
-  quantity?: number;
-  onUpdateQuantity?: (productId: string, delta: number) => void;
 }
 
-export function ProductCard({
-  product,
-  categoryName,
-  quantity = 0,
-  onUpdateQuantity,
-}: ProductCardProps) {
+export function ProductCard({ product, categoryName }: ProductCardProps) {
+  const { items, changeQuantity } = useCart();
+  const quantity =
+    items.find((item) => item.productId === product.id)?.quantity ?? 0;
   const hasDiscount =
     product.compareAtPriceCents !== undefined &&
     product.compareAtPriceCents > product.priceCents;
@@ -172,11 +169,11 @@ export function ProductCard({
           )}
         </div>
 
-        {quantity > 0 && onUpdateQuantity ? (
+        {quantity > 0 ? (
           <div className="inline-flex items-center rounded-lg border border-primary/30 bg-primary-soft/60 p-0.5">
             <button
               type="button"
-              onClick={() => onUpdateQuantity(product.id, -1)}
+              onClick={() => changeQuantity(product, -1)}
               aria-label={`Decrease quantity of ${product.name}`}
               className="flex h-7 w-7 items-center justify-center rounded-md text-sm font-semibold text-primary-ink hover:bg-surface cursor-pointer"
             >
@@ -187,7 +184,7 @@ export function ProductCard({
             </span>
             <button
               type="button"
-              onClick={() => onUpdateQuantity(product.id, 1)}
+              onClick={() => changeQuantity(product, 1)}
               aria-label={`Increase quantity of ${product.name}`}
               disabled={quantity >= maxQuantity}
               className="flex h-7 w-7 items-center justify-center rounded-md text-sm font-semibold text-primary-ink hover:bg-surface disabled:opacity-50 cursor-pointer"
@@ -200,7 +197,7 @@ export function ProductCard({
             size="sm"
             variant="outline"
             disabled={!product.inStock}
-            onClick={() => onUpdateQuantity?.(product.id, 1)}
+            onClick={() => changeQuantity(product, 1)}
             aria-label={`Add ${product.name} to basket`}
           >
             {product.inStock ? "Add to Cart" : "Sold out"}

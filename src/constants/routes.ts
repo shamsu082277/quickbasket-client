@@ -9,4 +9,8 @@ export const ROUTES = {
   checkout: "/checkout",
   orders: "/orders",
   vendorPortal: "/vendor",
+  login: "/login",
+  register: "/register",
+  forgotPassword: "/forgot-password",
+  profile: "/profile",
 } as const;

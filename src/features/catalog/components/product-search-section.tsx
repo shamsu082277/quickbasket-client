@@ -17,15 +17,9 @@ const QUICK_SEARCH_TERMS = [
 
 export interface ProductSearchSectionProps {
   products: Product[];
-  quantities: Record<string, number>;
-  onUpdateQuantity: (productId: string, delta: number) => void;
 }
 
-export function ProductSearchSection({
-  products,
-  quantities,
-  onUpdateQuantity,
-}: ProductSearchSectionProps) {
+export function ProductSearchSection({ products }: ProductSearchSectionProps) {
   const [searchInput, setSearchInput] = useState("");
   const debouncedQuery = useDebounce(searchInput, 180);
   const normalizedQuery = debouncedQuery.trim().toLowerCase();
@@ -150,8 +144,6 @@ export function ProductSearchSection({
                   <ProductCard
                     key={product.id}
                     product={product}
-                    quantity={quantities[product.id] ?? 0}
-                    onUpdateQuantity={onUpdateQuantity}
                   />
                 ))}
               </div>

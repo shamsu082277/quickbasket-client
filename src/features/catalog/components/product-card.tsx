@@ -63,6 +63,7 @@ export function ProductCard({
             100,
         )
       : 0;
+  const maxQuantity = product.stockCount ?? Number.POSITIVE_INFINITY;
 
   return (
     <Card
@@ -188,7 +189,8 @@ export function ProductCard({
               type="button"
               onClick={() => onUpdateQuantity(product.id, 1)}
               aria-label={`Increase quantity of ${product.name}`}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-sm font-semibold text-primary-ink hover:bg-surface cursor-pointer"
+              disabled={quantity >= maxQuantity}
+              className="flex h-7 w-7 items-center justify-center rounded-md text-sm font-semibold text-primary-ink hover:bg-surface disabled:opacity-50 cursor-pointer"
             >
               +
             </button>
@@ -201,7 +203,7 @@ export function ProductCard({
             onClick={() => onUpdateQuantity?.(product.id, 1)}
             aria-label={`Add ${product.name} to basket`}
           >
-            {product.inStock ? "+ Add" : "Sold out"}
+            {product.inStock ? "Add to Cart" : "Sold out"}
           </Button>
         )}
       </div>

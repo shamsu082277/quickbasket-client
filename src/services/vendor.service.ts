@@ -36,3 +36,9 @@ export async function getVendorBySlug(
 ): Promise<Vendor | undefined> {
   return MOCK_VENDORS.find((vendor) => vendor.slug === slug);
 }
+
+export async function getVendorById(
+  id: string,
+): Promise<Vendor | undefined> {
+  return MOCK_VENDORS.find((vendor) => vendor.id === id);
+}

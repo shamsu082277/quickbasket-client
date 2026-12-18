@@ -92,9 +92,16 @@ export function ShopProductCatalog({
             <select
               id="shop-price-sort"
               value={sortBy}
-              onChange={(event) =>
-                setSortBy(event.target.value as ProductPriceSort)
-              }
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (
+                  value === "recommended" ||
+                  value === "price-ascending" ||
+                  value === "price-descending"
+                ) {
+                  setSortBy(value);
+                }
+              }}
               className="h-11 min-w-0 rounded-xl border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/25"
             >
               <option value="recommended">Recommended</option>
@@ -108,9 +115,16 @@ export function ShopProductCatalog({
             <select
               id="shop-stock-filter"
               value={availability}
-              onChange={(event) =>
-                setAvailability(event.target.value as ProductAvailabilityFilter)
-              }
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                if (
+                  value === "all" ||
+                  value === "in-stock" ||
+                  value === "out-of-stock"
+                ) {
+                  setAvailability(value);
+                }
+              }}
               className="h-11 min-w-0 rounded-xl border border-border bg-surface px-3 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/25"
             >
               <option value="all">All availability</option>

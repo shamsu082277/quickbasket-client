@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { BRAND } from "@/constants";
+import { AuthProvider } from "@/features/auth";
+import { CartProvider } from "@/features/cart";
 import { LocationProvider } from "@/features/location";
 import "./globals.css";
 
@@ -51,7 +53,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-canvas text-ink">
-        <LocationProvider>{children}</LocationProvider>
+        <LocationProvider>
+          <AuthProvider>
+            <CartProvider>{children}</CartProvider>
+          </AuthProvider>
+        </LocationProvider>
       </body>
     </html>
   );

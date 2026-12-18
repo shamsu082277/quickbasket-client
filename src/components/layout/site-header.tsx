@@ -2,16 +2,15 @@
 
 import Link from "next/link";
 import { BRAND, ROUTES } from "@/constants";
-import { Button } from "@/components/ui/button";
 import { Container } from "@/components/layout/container";
+import { useAuth } from "@/features/auth";
+import { useCart } from "@/features/cart";
 import { useDeliveryLocation } from "@/features/location";
 
-export interface SiteHeaderProps {
-  basketCount?: number;
-}
-
-export function SiteHeader({ basketCount = 0 }: SiteHeaderProps) {
+export function SiteHeader() {
   const { selectedLocation, openLocationModal } = useDeliveryLocation();
+  const { user } = useAuth();
+  const { itemCount } = useCart();
 
   const compactLocationLabel = selectedLocation.serviceable
     ? `${selectedLocation.localityName} • ${selectedLocation.zone?.etaWindow ?? ""}`
@@ -122,30 +121,31 @@ export function SiteHeader({ basketCount = 0 }: SiteHeaderProps) {
             </span>
           </button>
 
-          <Button variant="outline" size="sm" className="hidden sm:inline-flex">
-            Sign in
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            leftIcon={
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4"
-              >
-                <path d="M6 7h12l-1 12H7L6 7Z" />
-                <path d="M9 7a3 3 0 0 1 6 0" />
-              </svg>
-            }
+          <Link
+            href={user ? ROUTES.profile : ROUTES.login}
+            className="hidden h-9 items-center rounded-lg border border-border bg-surface px-3.5 text-sm font-medium text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft/40 sm:inline-flex"
           >
-            <span className="tabular-nums">Basket ({basketCount})</span>
-          </Button>
+            {user ? "My account" : "Sign in"}
+          </Link>
+          <Link
+            href={ROUTES.cart}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-primary-hover"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
+            >
+              <path d="M6 7h12l-1 12H7L6 7Z" />
+              <path d="M9 7a3 3 0 0 1 6 0" />
+            </svg>
+            <span className="tabular-nums">Basket ({itemCount})</span>
+          </Link>
         </div>
       </Container>
     </header>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
 import { ShopProductCatalog } from "@/features/catalog";
-import { ROUTES } from "@/constants";
 import { formatCurrency, formatDeliveryEta, formatDistanceKm } from "@/lib";
 import type { Category, Product, Vendor } from "@/types";
 import { TARGET_DELIVERY_MINUTES } from "../utils/shop-discovery";

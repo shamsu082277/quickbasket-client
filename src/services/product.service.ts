@@ -25,3 +25,9 @@ export async function getFeaturedProducts(
 export async function getProductsByVendor(vendorId: string): Promise<Product[]> {
   return MOCK_PRODUCTS.filter((product) => product.vendorId === vendorId);
 }
+
+export async function getProductBySlug(
+  slug: string,
+): Promise<Product | undefined> {
+  return MOCK_PRODUCTS.find((product) => product.slug === slug);
+}

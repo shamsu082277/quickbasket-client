@@ -6,6 +6,7 @@ import { Container } from "@/components/layout/container";
 import { useAuth } from "@/features/auth/context/auth-provider";
 import { useCart } from "@/features/cart/context/cart-provider";
 import { useDeliveryLocation } from "@/features/location";
+import { ThemeToggle } from "@/features/theme/theme-toggle";
 
 export function SiteHeader() {
   const { selectedLocation, openLocationModal } = useDeliveryLocation();
@@ -116,10 +117,12 @@ export function SiteHeader() {
               }
               aria-hidden="true"
             />
-            <span className="max-w-24 truncate">
+            <span className="hidden max-w-24 truncate sm:inline">
               {selectedLocation.localityName}
             </span>
           </button>
+
+          <ThemeToggle />
 
           <Link
             href={user ? ROUTES.dashboard : ROUTES.login}

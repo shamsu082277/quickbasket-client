@@ -1,9 +1,9 @@
 export const BRAND = {
   name: "QuickBasket",
-  tagline: "Neighborhood Grocers, Delivered Fresh",
+  tagline: "Fresh groceries from Bangladeshi neighborhood bazaars",
   description:
-    "Shop fresh produce, artisan bakery goods, dairy, and everyday pantry staples from trusted neighborhood grocers in one hyperlocal basket.",
-  defaultLocationLabel: "Greenwood District • 15–30 min",
-  currencyCode: "USD",
-  locale: "en-US",
+    "Shop rice, lentils, fresh fish, vegetables and everyday essentials from trusted local grocery shops across Bangladesh.",
+  defaultLocationLabel: "Narsingdi Sadar • 25–40 min",
+  currencyCode: "BDT",
+  locale: "en-BD",
 } as const;

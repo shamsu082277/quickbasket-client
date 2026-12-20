@@ -36,7 +36,7 @@ export function LocationConfirmationCard({
     const trimmed = streetDraft.trim();
     if (trimmed.length < 4) {
       setStreetError(
-        "Enter at least 4 characters (e.g. “412 Greenwood Ave, Apt 3B”).",
+        "Enter at least 4 characters (e.g. “House 12, Road 4, Dhanmondi”).",
       );
       return;
     }

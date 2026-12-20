@@ -12,7 +12,8 @@ function getCurrencyFormatter(
     formatter = new Intl.NumberFormat(locale, {
       style: "currency",
       currency,
-      minimumFractionDigits: 2,
+      currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     });
     currencyFormatterCache.set(cacheKey, formatter);
@@ -21,7 +22,7 @@ function getCurrencyFormatter(
 }
 
 /**
- * Formats integer cents into a localized currency string (e.g. 499 -> "$4.99").
+ * Formats integer paisa into a localized currency string (e.g. 499 -> "৳4.99").
  */
 export function formatCurrency(
   cents: number,

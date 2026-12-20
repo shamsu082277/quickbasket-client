@@ -47,8 +47,8 @@ function isPlausibleAddressInput(raw: string): boolean {
   const hasInvalidCharsOnly = /^[^a-zA-Z0-9]+$/.test(trimmed);
   if (hasInvalidCharsOnly) return false;
 
-  const isFiveDigitPostal = /^\d{5}$/.test(trimmed);
-  if (isFiveDigitPostal) return true;
+  const isBangladeshPostcode = /^\d{4}$/.test(trimmed);
+  if (isBangladeshPostcode) return true;
 
   // Require at least one letter and either multiple words or a street number.
   const hasLetters = /[a-zA-Z]{2,}/.test(trimmed);
@@ -57,7 +57,7 @@ function isPlausibleAddressInput(raw: string): boolean {
 }
 
 function extractPostalCode(raw: string): string | undefined {
-  const match = raw.match(/\b\d{5}\b/);
+  const match = raw.match(/\b\d{4}\b/);
   return match?.[0];
 }
 
@@ -267,7 +267,7 @@ export async function resolveManualLocation(
       ok: false,
       code: "INVALID_ADDRESS",
       message:
-        "Please enter a valid street address (e.g. “412 Greenwood Ave”) or a 5-digit postal code (e.g. “98103”).",
+        "Enter a Bangladeshi address (for example, House 12, Road 4, Dhanmondi, Dhaka) or a 4-digit postcode such as 1205.",
     };
   }
 
@@ -279,8 +279,8 @@ export async function resolveManualLocation(
       ok: false,
       code: "NO_NEARBY_SERVICE",
       message: postalCode
-        ? `No nearby shops deliver to postal code ${postalCode} yet. Try Greenwood (98103), Maple Corner (98115), or Cedar Creek Village (98014).`
-        : `We couldn’t match “${trimmed}” to an active neighborhood delivery zone. Include a local area name or postal code (e.g. 98103), or choose from our active areas.`,
+        ? `No nearby shops deliver to postcode ${postalCode} yet. Try Narsingdi (1600), Dhaka (1205), Gazipur (1710), or another supported area.`
+        : `We couldn’t match “${trimmed}” to an active delivery area. Include a Bangladeshi city or 4-digit postcode (for example, 1205), or choose from our supported areas.`,
       candidateLocation: {
         displayAddress: trimmed,
         streetLine: trimmed,
@@ -288,7 +288,7 @@ export async function resolveManualLocation(
         localityType: input.localityType ?? "city",
         localityName: postalCode ? `Area ${postalCode}` : trimmed,
         source: "manual",
-        isVerifiedStreetAddress: !/^\d{5}$/.test(trimmed),
+        isVerifiedStreetAddress: !/^\d{4}$/.test(trimmed),
         zone: null,
         serviceable: false,
         updatedAt: new Date().toISOString(),
@@ -308,7 +308,7 @@ export async function resolveManualLocation(
         localityType: matchedZone.localityType,
         localityName: matchedZone.label,
         source: "manual",
-        isVerifiedStreetAddress: !/^\d{5}$/.test(trimmed),
+        isVerifiedStreetAddress: !/^\d{4}$/.test(trimmed),
         coordinates: matchedZone.coordinates,
         zone: matchedZone,
         serviceable: false,
@@ -317,7 +317,7 @@ export async function resolveManualLocation(
     };
   }
 
-  const isPostalOnly = /^\d{5}$/.test(trimmed);
+  const isPostalOnly = /^\d{4}$/.test(trimmed);
   return {
     ok: true,
     location: {

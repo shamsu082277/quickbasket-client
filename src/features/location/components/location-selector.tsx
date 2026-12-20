@@ -134,7 +134,7 @@ export function LocationSelector({
               }}
               disabled={isLoading}
               aria-label="Manually enter street address or postal code"
-              placeholder="Enter street address or postal code (e.g. 412 Greenwood Ave or 98103)"
+              placeholder="Enter an address or postcode (e.g. House 12, Road 4, Dhanmondi, Dhaka or 1205)"
               leftElement={
                 <svg
                   aria-hidden="true"

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { BRAND, ROUTES } from "@/constants";
 import { Container } from "@/components/layout/container";
-import { useAuth } from "@/features/auth";
-import { useCart } from "@/features/cart";
+import { useAuth } from "@/features/auth/context/auth-provider";
+import { useCart } from "@/features/cart/context/cart-provider";
 import { useDeliveryLocation } from "@/features/location";
 
 export function SiteHeader() {

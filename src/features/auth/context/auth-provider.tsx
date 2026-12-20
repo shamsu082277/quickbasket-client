@@ -60,8 +60,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
 
-      const { password: _password, ...authenticatedUser } = account;
-      setUser(authenticatedUser);
+      setUser({
+        id: account.id,
+        name: account.name,
+        email: account.email,
+        role: account.role,
+      });
       return { ok: true, message: "You’re signed in to QuickBasket." };
     },
     [accounts],

@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Badge, Button, Card, Container, Input, Section, SiteFooter, SiteHeader } from "@/components";
 import { ROUTES } from "@/constants";
-import { useAuth, type AccountRole, type AuthResult } from "@/features/auth";
+import {
+  useAuth,
+  type AccountRole,
+  type AuthResult,
+} from "@/features/auth/context/auth-provider";
 
 type AuthMode = "login" | "register";
 

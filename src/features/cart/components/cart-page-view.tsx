@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Badge, Button, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
 import { MOCK_PRODUCTS, MOCK_VENDORS } from "@/data";
-import { useCart } from "@/features/cart";
+import { useCart } from "@/features/cart/context/cart-provider";
 import { buildCartSummary } from "@/features/cart/utils/cart-summary";
 import { formatCurrency } from "@/lib";
 
@@ -173,7 +173,7 @@ export function CartPageView() {
                     size="lg"
                     onClick={() =>
                       setCheckoutNotice(
-                        "Checkout is a frontend preview. Your cart is saved, but no order has been placed.",
+                        "Checkout is a frontend preview. No order has been placed; your cart remains available in this session.",
                       )
                     }
                   >

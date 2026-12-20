@@ -13,7 +13,6 @@ import {
   SiteHeader,
 } from "@/components";
 import {
-  CategoryGrid,
   ProductCard,
   ProductSearchSection,
 } from "@/features/catalog";
@@ -57,7 +56,6 @@ export function HomeStorefront({
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<
     string | null
   >(null);
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
 
   const eligibleVendors = useMemo(() => {
     if (!selectedLocation.serviceable || !selectedLocation.zone) {
@@ -72,39 +70,21 @@ export function HomeStorefront({
     [vendors, selectedLocation],
   );
 
-  const featuredProducts = useMemo(() => {
-    const baseProducts = products.filter((product) => product.isFeatured);
-    const list = baseProducts.length > 0 ? baseProducts : products;
-    if (!selectedCategorySlug) {
-      return list.slice(0, 8);
-    }
-    return list.filter(
-      (product) => product.categorySlug === selectedCategorySlug,
-    );
-  }, [products, selectedCategorySlug]);
-
-  const basketCount = useMemo(
-    () => Object.values(quantities).reduce((sum, count) => sum + count, 0),
-    [quantities],
+  const visibleProducts = useMemo(
+    () =>
+      selectedCategorySlug
+        ? products.filter(
+            (product) => product.categorySlug === selectedCategorySlug,
+          )
+        : products,
+    [products, selectedCategorySlug],
   );
-
-  function handleUpdateQuantity(productId: string, delta: number) {
-    setQuantities((prev) => {
-      const next = Math.max(0, (prev[productId] ?? 0) + delta);
-      if (next === 0) {
-        const updated = { ...prev };
-        delete updated[productId];
-        return updated;
-      }
-      return { ...prev, [productId]: next };
-    });
-  }
 
   const showInlineSelector = !hasCustomLocation || isChangingInline;
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader basketCount={basketCount} />
+      <SiteHeader />
 
       <main className="flex-1">
         {/* 1. Hero Section */}
@@ -287,11 +267,7 @@ export function HomeStorefront({
         </Section>
 
         {/* 3. Search Grocery Products */}
-        <ProductSearchSection
-          products={products}
-          quantities={quantities}
-          onUpdateQuantity={handleUpdateQuantity}
-        />
+        <ProductSearchSection products={products} />
 
         {/* 4. Nearby Shops */}
         <Section id="nearby-shops" spacing="md">
@@ -364,96 +340,67 @@ export function HomeStorefront({
           </Container>
         </Section>
 
-        {/* 5. Popular Grocery Categories */}
-        <Section
-          id="categories"
-          spacing="md"
-          className="border-y border-border/70 bg-surface-muted/45"
-        >
-          <Container className="space-y-6">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div className="space-y-1">
-                <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Popular grocery categories
-                </h2>
-                <p className="text-sm text-ink-muted">
-                  Tap an aisle to filter fresh neighborhood picks below.
-                </p>
-              </div>
-              {selectedCategorySlug && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedCategorySlug(null)}
-                >
-                  Show all aisles
-                </Button>
-              )}
-            </div>
-
-            <CategoryGrid
-              categories={categories}
-              selectedSlug={selectedCategorySlug}
-              onSelectCategory={setSelectedCategorySlug}
-            />
-          </Container>
-        </Section>
-
-        {/* 6. Featured Grocery Products */}
+        {/* 5. All Grocery Products */}
         <Section id="featured-products" spacing="md">
           <Container className="space-y-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
               <div className="space-y-1">
                 <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-                  Featured neighborhood picks
+                  All Products
                 </h2>
                 <p className="text-sm text-ink-muted">
-                  Today&apos;s freshest produce, loaves, dairy, and pantry
-                  staples across local stores.
+                  Fresh neighborhood picks, ready for your basket.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
+              <nav
+                id="categories"
+                aria-label="Filter products by category"
+                className="flex max-w-full gap-1.5 overflow-x-auto pb-1 lg:max-w-[70%]"
+              >
                 <button
                   type="button"
                   onClick={() => setSelectedCategorySlug(null)}
-                  className={
+                  aria-pressed={selectedCategorySlug === null}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                     selectedCategorySlug === null
-                      ? "rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                      : "rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
-                  }
+                      ? "bg-primary text-white"
+                      : "border border-border bg-surface text-ink-muted hover:border-primary/40 hover:text-ink"
+                  }`}
                 >
-                  All aisles
+                  All
                 </button>
-                {categories.slice(0, 4).map((category) => {
+                {categories.map((category) => {
                   const isActive = selectedCategorySlug === category.slug;
                   return (
                     <button
                       key={category.id}
                       type="button"
-                      onClick={() =>
-                        setSelectedCategorySlug(isActive ? null : category.slug)
-                      }
-                      className={
+                      onClick={() => setSelectedCategorySlug(category.slug)}
+                      aria-pressed={isActive}
+                      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                         isActive
-                          ? "rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
-                          : "rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer"
-                      }
+                          ? "bg-primary text-white"
+                          : "border border-border bg-surface text-ink-muted hover:border-primary/40 hover:text-ink"
+                      }`}
                     >
                       {category.name}
                     </button>
                   );
                 })}
-              </div>
+              </nav>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {featuredProducts.map((product) => (
+              {visibleProducts.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
-                  quantity={quantities[product.id] ?? 0}
-                  onUpdateQuantity={handleUpdateQuantity}
+                  categoryName={
+                    categories.find(
+                      (category) => category.slug === product.categorySlug,
+                    )?.name
+                  }
                 />
               ))}
             </div>

@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
 import { Badge, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
 import { ShopProductCatalog } from "@/features/catalog";
 import { formatCurrency, formatDeliveryEta, formatDistanceKm } from "@/lib";
@@ -20,25 +19,6 @@ export function ShopStorefront({
   categories,
   products,
 }: ShopStorefrontProps) {
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
-
-  const basketCount = useMemo(
-    () => Object.values(quantities).reduce((total, quantity) => total + quantity, 0),
-    [quantities],
-  );
-
-  function handleUpdateQuantity(productId: string, delta: number) {
-    setQuantities((current) => {
-      const nextQuantity = Math.max(0, (current[productId] ?? 0) + delta);
-      if (nextQuantity === 0) {
-        const updated = { ...current };
-        delete updated[productId];
-        return updated;
-      }
-      return { ...current, [productId]: nextQuantity };
-    });
-  }
-
   const meetsDeliveryTarget =
     vendor.status !== "closed" &&
     vendor.etaMinutesMax <= TARGET_DELIVERY_MINUTES;
@@ -51,7 +31,7 @@ export function ShopStorefront({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader basketCount={basketCount} />
+      <SiteHeader />
       <main className="flex-1">
         <Section spacing="md">
           <Container className="space-y-6">
@@ -134,8 +114,6 @@ export function ShopStorefront({
             <ShopProductCatalog
               products={products}
               categories={categories}
-              quantities={quantities}
-              onUpdateQuantity={handleUpdateQuantity}
             />
           </Container>
         </Section>

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Badge, Button, Card } from "@/components";
 import { ROUTES } from "@/constants";
-import { useCart } from "@/features/cart";
+import { useCart } from "@/features/cart/context/cart-provider";
 import { formatCurrency } from "@/lib";
 import type { Product, ProductTag } from "@/types";
 

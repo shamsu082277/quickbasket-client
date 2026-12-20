@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Badge, Button, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
 import { ROUTES } from "@/constants";
-import { useAuth } from "@/features/auth";
+import { useAuth } from "@/features/auth/context/auth-provider";
 
 export function ProfileView() {
   const { user, logout } = useAuth();
@@ -17,7 +17,7 @@ export function ProfileView() {
             {user ? (
               <Card variant="elevated" className="space-y-5">
                 <div className="space-y-2">
-                  <Badge variant="primary">Customer profile</Badge>
+                  <Badge variant="primary">QuickBasket profile</Badge>
                   <h1 className="font-display text-3xl font-bold text-ink">
                     Your profile
                   </h1>

@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 import { Badge, Button, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
 import { ROUTES } from "@/constants";
+import { useCart } from "@/features/cart/context/cart-provider";
 import { formatCurrency } from "@/lib";
 import type { Product, Vendor } from "@/types";
 
@@ -19,7 +19,9 @@ export function ProductDetailView({
   vendor,
   categoryName,
 }: ProductDetailViewProps) {
-  const [quantity, setQuantity] = useState(0);
+  const { items, changeQuantity } = useCart();
+  const quantity =
+    items.find((item) => item.productId === product.id)?.quantity ?? 0;
   const hasDiscount =
     product.compareAtPriceCents !== undefined &&
     product.compareAtPriceCents > product.priceCents;
@@ -33,15 +35,9 @@ export function ProductDetailView({
       : 0;
   const maxQuantity = product.stockCount ?? Number.POSITIVE_INFINITY;
 
-  function addToCart() {
-    if (product.inStock) {
-      setQuantity((current) => Math.min(current + 1, maxQuantity));
-    }
-  }
-
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader basketCount={quantity} />
+      <SiteHeader />
       <main className="flex-1">
         <Section spacing="md">
           <Container className="space-y-5">
@@ -128,9 +124,7 @@ export function ProductDetailView({
                       <div className="inline-flex h-12 items-center rounded-xl border border-primary/30 bg-primary-soft/60 p-1">
                         <button
                           type="button"
-                          onClick={() =>
-                            setQuantity((current) => Math.max(0, current - 1))
-                          }
+                          onClick={() => changeQuantity(product, -1)}
                           aria-label={`Decrease quantity of ${product.name}`}
                           className="flex h-10 w-10 items-center justify-center rounded-lg font-semibold text-primary-ink hover:bg-surface"
                         >
@@ -141,7 +135,7 @@ export function ProductDetailView({
                         </span>
                         <button
                           type="button"
-                          onClick={addToCart}
+                          onClick={() => changeQuantity(product, 1)}
                           disabled={quantity >= maxQuantity}
                           aria-label={`Increase quantity of ${product.name}`}
                           className="flex h-10 w-10 items-center justify-center rounded-lg font-semibold text-primary-ink hover:bg-surface disabled:opacity-50"
@@ -152,7 +146,7 @@ export function ProductDetailView({
                     ) : (
                       <Button
                         size="lg"
-                        onClick={addToCart}
+                        onClick={() => changeQuantity(product, 1)}
                         disabled={!product.inStock}
                       >
                         {product.inStock ? "Add to Cart" : "Out of stock"}

@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { BRAND } from "@/constants";
-import { AuthProvider } from "@/features/auth";
-import { CartProvider } from "@/features/cart";
+import { AuthProvider } from "@/features/auth/context/auth-provider";
+import { CartProvider } from "@/features/cart/context/cart-provider";
 import { LocationProvider } from "@/features/location";
 import "./globals.css";
 

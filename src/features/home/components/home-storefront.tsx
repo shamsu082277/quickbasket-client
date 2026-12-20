@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Badge,
   Button,
@@ -25,15 +25,20 @@ import {
 } from "@/features/location";
 import {
   DEFAULT_DISCOVERY_RADIUS_KM,
-  getNearbyShops,
   TARGET_DELIVERY_MINUTES,
   VendorCard,
 } from "@/features/vendors";
 import type { Category, Product, Vendor } from "@/types";
 import { GROCERY_IMAGES } from "@/data/images";
+import {
+  getCategories,
+  getFeaturedProducts,
+  getNearbyVendors,
+} from "@/services";
 import { DeliveryBenefitsSection } from "./delivery-benefits-section";
 import { HowItWorksSection } from "./how-it-works-section";
 import { WhyChooseSection } from "./why-choose-section";
+import { GroceryAssistant } from "./grocery-assistant";
 
 export interface HomeStorefrontProps {
   categories: Category[];
@@ -49,6 +54,8 @@ export function HomeStorefront({
   const {
     selectedLocation,
     hasCustomLocation,
+    savedAddresses,
+    selectSavedAddress,
     openLocationModal,
     updateStreetDetails,
   } = useDeliveryLocation();
@@ -57,28 +64,106 @@ export function HomeStorefront({
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<
     string | null
   >(null);
+  const [liveCategories, setLiveCategories] = useState(categories);
+  const [liveProducts, setLiveProducts] = useState(products);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState("");
+  const [nearbyVendors, setNearbyVendors] = useState(vendors);
+  const [shopsLoading, setShopsLoading] = useState(false);
+  const [shopsError, setShopsError] = useState("");
 
-  const eligibleVendors = useMemo(() => {
-    if (!selectedLocation.serviceable || !selectedLocation.zone) {
-      return [];
+  useEffect(() => {
+    let active = true;
+    Promise.all([getCategories(), getFeaturedProducts()])
+      .then(([nextCategories, nextProducts]) => {
+        if (active) {
+          setLiveCategories(nextCategories);
+          setLiveProducts(nextProducts);
+          setCatalogError("");
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setLiveCategories([]);
+          setLiveProducts([]);
+          setCatalogError(
+            error instanceof Error ? error.message : "The catalogue could not be loaded.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [categories, products]);
+
+  useEffect(() => {
+    const coordinates = selectedLocation.coordinates ?? selectedLocation.zone?.coordinates;
+    if (!coordinates) {
+      setNearbyVendors([]);
+      return;
     }
-    const zoneId = selectedLocation.zone.id;
-    return vendors.filter((vendor) => vendor.eligibleZoneIds.includes(zoneId));
-  }, [selectedLocation.serviceable, selectedLocation.zone, vendors]);
+
+    let active = true;
+    setShopsLoading(true);
+    setShopsError("");
+    getNearbyVendors({
+      latitude: coordinates.lat,
+      longitude: coordinates.lng,
+      radiusKm: DEFAULT_DISCOVERY_RADIUS_KM,
+    })
+      .then((shops) => {
+        if (active) setNearbyVendors(shops);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setNearbyVendors([]);
+          setShopsError(
+            error instanceof Error
+              ? error.message
+              : "Nearby shops could not be loaded.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setShopsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    selectedLocation.coordinates?.lat,
+    selectedLocation.coordinates?.lng,
+    selectedLocation.zone?.coordinates.lat,
+    selectedLocation.zone?.coordinates.lng,
+  ]);
+
+  const eligibleVendors = useMemo(
+    () => nearbyVendors.filter((vendor) => vendor.meetsDeliveryTarget),
+    [nearbyVendors],
+  );
 
   const nearbyShops = useMemo(
-    () => getNearbyShops(vendors, selectedLocation),
-    [vendors, selectedLocation],
+    () =>
+      nearbyVendors.map((vendor) => ({
+        vendor,
+        meetsDeliveryTarget: Boolean(vendor.meetsDeliveryTarget),
+      })),
+    [nearbyVendors],
   );
 
   const visibleProducts = useMemo(
     () =>
       selectedCategorySlug
-        ? products.filter(
+        ? liveProducts.filter(
             (product) => product.categorySlug === selectedCategorySlug,
           )
-        : products,
-    [products, selectedCategorySlug],
+        : liveProducts,
+    [liveProducts, selectedCategorySlug],
   );
 
   const showInlineSelector = !hasCustomLocation || isChangingInline;
@@ -194,6 +279,29 @@ export function HomeStorefront({
               </p>
             </div>
 
+            {savedAddresses.length > 0 && (
+              <div className="max-w-md">
+                <label htmlFor="saved-delivery-address" className="mb-1.5 block text-sm font-medium text-ink">
+                  Use a saved address
+                </label>
+                <select
+                  id="saved-delivery-address"
+                  value=""
+                  onChange={(event) => {
+                    if (event.target.value) selectSavedAddress(event.target.value);
+                  }}
+                  className="h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-sm text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-ring/25"
+                >
+                  <option value="">Choose an address</option>
+                  {savedAddresses.map((address) => (
+                    <option key={address.id} value={address.id}>
+                      {address.label} · {address.streetAddress}, {address.locality}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {hasCustomLocation && !isChangingInline ? (
               <LocationConfirmationCard
                 location={selectedLocation}
@@ -260,7 +368,7 @@ export function HomeStorefront({
         </Section>
 
         {/* 3. Search Grocery Products */}
-        <ProductSearchSection products={products} />
+        <ProductSearchSection />
 
         {/* 4. Nearby Shops */}
         <Section id="nearby-shops" spacing="md">
@@ -299,7 +407,18 @@ export function HomeStorefront({
               </Button>
             </div>
 
-            {nearbyShops.length > 0 ? (
+            {shopsLoading ? (
+              <div role="status" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 3 }, (_, index) => (
+                  <div key={index} className="h-72 animate-pulse rounded-2xl bg-surface-muted" />
+                ))}
+                <span className="sr-only">Loading nearby shops</span>
+              </div>
+            ) : shopsError ? (
+              <Card variant="muted" role="alert" className="text-sm text-danger">
+                Nearby shops could not be loaded: {shopsError}
+              </Card>
+            ) : nearbyShops.length > 0 ? (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {nearbyShops.map(({ vendor, meetsDeliveryTarget }) => (
                   <VendorCard
@@ -363,7 +482,7 @@ export function HomeStorefront({
                 >
                   All
                 </button>
-                {categories.map((category) => {
+                {liveCategories.map((category) => {
                   const isActive = selectedCategorySlug === category.slug;
                   return (
                     <button
@@ -384,21 +503,40 @@ export function HomeStorefront({
               </nav>
             </div>
 
+            {catalogError ? (
+              <Card variant="muted" role="alert" className="text-sm text-danger">
+                The live catalogue is unavailable: {catalogError}
+              </Card>
+            ) : catalogLoading ? (
+              <div role="status" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {Array.from({ length: 4 }, (_, index) => (
+                  <div key={index} className="h-72 animate-pulse rounded-2xl bg-surface-muted" />
+                ))}
+                <span className="sr-only">Loading products</span>
+              </div>
+            ) : visibleProducts.length ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {visibleProducts.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   categoryName={
-                    categories.find(
+                    liveCategories.find(
                       (category) => category.slug === product.categorySlug,
                     )?.name
                   }
                 />
               ))}
             </div>
+            ) : (
+              <Card variant="muted" role="status" className="text-sm text-ink-muted">
+                No available products match this category yet.
+              </Card>
+            )}
           </Container>
         </Section>
+
+        <GroceryAssistant />
 
         {/* 7. How QuickBasket Works */}
         <HowItWorksSection />

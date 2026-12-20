@@ -17,16 +17,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<AccountRole>("customer");
+  const [role, setRole] = useState<Exclude<AccountRole, "admin">>("customer");
   const [feedback, setFeedback] = useState<AuthResult | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result =
-      mode === "login"
-        ? login(email, password)
-        : register({ name, email, password, role });
-    setFeedback(result);
+    setIsSubmitting(true);
+    try {
+      const result =
+        mode === "login"
+          ? await login(email, password)
+          : await register({ name, email, password, role });
+      setFeedback(result);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const isRegister = mode === "register";
@@ -60,7 +66,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                   }`}
                 >
                   {feedback.message}
-                  {feedback.ok && (
+                  {feedback.ok && !feedback.pendingApproval && (
                     <Link
                       href={ROUTES.profile}
                       className="ml-1 font-semibold underline underline-offset-2"
@@ -127,8 +133,8 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   required
-                  minLength={isRegister ? 8 : undefined}
-                  hint={isRegister ? "Use at least 8 characters." : undefined}
+                  minLength={isRegister ? 12 : undefined}
+                  hint={isRegister ? "Use at least 12 characters." : undefined}
                   placeholder={isRegister ? "At least 8 characters" : "Your password"}
                 />
 
@@ -143,8 +149,10 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                   </div>
                 )}
 
-                <Button type="submit" fullWidth size="lg">
-                  {isRegister ? "Create account" : "Sign in"}
+                <Button type="submit" fullWidth size="lg" disabled={isSubmitting}>
+                  {isSubmitting
+                    ? isRegister ? "Creating account..." : "Signing in..."
+                    : isRegister ? "Create account" : "Sign in"}
                 </Button>
               </form>
 
@@ -158,8 +166,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                 </Link>
               </p>
               <p className="text-center text-xs text-ink-subtle">
-                Frontend demo only. Account details are kept temporarily in this
-                session and are not sent to a server.
+                Store Manager applications require administrator approval before sign-in.
               </p>
             </Card>
           </Container>

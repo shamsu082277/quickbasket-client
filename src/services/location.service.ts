@@ -196,52 +196,18 @@ export async function getBrowserCoordinates(): Promise<BrowserGeolocationResult>
 export async function resolveGeolocationCoordinates(
   coordinates: Coordinates,
 ): Promise<LocationLookupResult> {
-  await delay(SIMULATED_LOOKUP_DELAY_MS);
-
-  let nearestZone = MOCK_DELIVERY_ZONES[0];
-  let shortestDistance = Infinity;
-
-  for (const zone of MOCK_DELIVERY_ZONES) {
-    const distance = calculateDistanceKm(coordinates, zone.coordinates);
-    if (distance < shortestDistance) {
-      shortestDistance = distance;
-      nearestZone = zone;
-    }
-  }
-
   const approxDisplay = `Approximate GPS area (${coordinates.lat.toFixed(4)}, ${coordinates.lng.toFixed(4)})`;
-  const withinRadius = shortestDistance <= nearestZone.radiusKm;
-
-  if (!withinRadius || !nearestZone.serviceable) {
-    return {
-      ok: false,
-      code: "NO_NEARBY_SERVICE",
-      message: `No QuickBasket partner shops currently deliver to your detected GPS coordinates (${coordinates.lat.toFixed(3)}, ${coordinates.lng.toFixed(3)}). Select a serviceable city, town, village, or rural route below.`,
-      candidateLocation: {
-        displayAddress: approxDisplay,
-        localityType: "city",
-        localityName: "Outside active delivery zones",
-        source: "geolocation",
-        isVerifiedStreetAddress: false,
-        coordinates,
-        zone: null,
-        serviceable: false,
-        updatedAt: new Date().toISOString(),
-      },
-    };
-  }
 
   return {
     ok: true,
     location: {
-      displayAddress: `${approxDisplay} • Near ${nearestZone.label}`,
-      postalCode: nearestZone.postalCode,
-      localityType: nearestZone.localityType,
-      localityName: nearestZone.label,
+      displayAddress: approxDisplay,
+      localityType: "city",
+      localityName: "Detected GPS location",
       source: "geolocation",
       isVerifiedStreetAddress: false,
       coordinates,
-      zone: nearestZone,
+      zone: null,
       serviceable: true,
       updatedAt: new Date().toISOString(),
     },

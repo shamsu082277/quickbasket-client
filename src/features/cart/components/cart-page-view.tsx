@@ -2,22 +2,24 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Badge, Button, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
-import { MOCK_PRODUCTS, MOCK_VENDORS } from "@/data";
+import { Badge, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
+import { GROCERY_IMAGES } from "@/data/images";
 import { useCart } from "@/features/cart/context/cart-provider";
-import { buildCartSummary } from "@/features/cart/utils/cart-summary";
 import { formatCurrency } from "@/lib";
 
 export function CartPageView() {
-  const { items, changeQuantity, removeProduct, clearCart } = useCart();
-  const [checkoutNotice, setCheckoutNotice] = useState("");
-
-  const summary = useMemo(
-    () => buildCartSummary(items, MOCK_VENDORS),
-    [items],
-  );
-  const vendorGroup = summary.vendorGroups[0];
+  const {
+    items,
+    shopName,
+    subtotalCents,
+    discountCents,
+    totalCents,
+    isLoading,
+    error,
+    changeItemQuantity,
+    removeProduct,
+    clearCart,
+  } = useCart();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -37,7 +39,11 @@ export function CartPageView() {
               </p>
             </div>
 
-            {items.length > 0 && vendorGroup ? (
+            {isLoading ? (
+              <Card variant="muted" role="status" className="animate-pulse py-16 text-center text-sm text-ink-muted">
+                Loading your saved cart...
+              </Card>
+            ) : items.length > 0 ? (
               <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="space-y-4">
                   <Card variant="muted" padding="sm" className="flex items-center justify-between gap-3">
@@ -46,20 +52,13 @@ export function CartPageView() {
                         Shopping from
                       </p>
                       <p className="truncate font-display font-semibold text-ink">
-                        {vendorGroup.vendorName}
+                        {shopName ?? "Selected shop"}
                       </p>
                     </div>
                     <Badge variant="primary">One shop</Badge>
                   </Card>
 
                   {items.map((item) => {
-                    const product = MOCK_PRODUCTS.find(
-                      (candidate) => candidate.id === item.productId,
-                    );
-                    const vendor = MOCK_VENDORS.find(
-                      (candidate) => candidate.id === item.vendorId,
-                    );
-
                     return (
                       <Card
                         key={item.productId}
@@ -68,15 +67,13 @@ export function CartPageView() {
                         className="flex flex-col gap-4 sm:flex-row sm:items-center"
                       >
                         <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-surface-muted">
-                          {product && (
-                            <Image
-                              src={product.imageUrl}
-                              alt={item.name}
-                              fill
-                              sizes="96px"
-                              className="object-cover"
-                            />
-                          )}
+                          <Image
+                            src={item.imageUrl ?? GROCERY_IMAGES.vegetables}
+                            alt={item.name}
+                            fill
+                            sizes="96px"
+                            className="object-cover"
+                          />
                         </div>
 
                         <div className="min-w-0 flex-1">
@@ -84,7 +81,7 @@ export function CartPageView() {
                             {item.name}
                           </h2>
                           <p className="mt-0.5 text-xs text-ink-muted">
-                            {vendor?.name ?? vendorGroup.vendorName}
+                            {item.vendorName ?? shopName ?? "Selected shop"}
                           </p>
                           <p className="mt-0.5 text-xs text-ink-subtle">
                             {item.unitLabel} · {formatCurrency(item.unitPriceCents)} each
@@ -92,11 +89,10 @@ export function CartPageView() {
                         </div>
 
                         <div className="flex items-center justify-between gap-4 sm:justify-end">
-                          {product ? (
-                            <div className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5">
+                          <div className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5">
                               <button
                                 type="button"
-                                onClick={() => changeQuantity(product, -1)}
+                                onClick={() => void changeItemQuantity(item.productId, -1)}
                                 aria-label={`Decrease ${item.name} quantity`}
                                 className="flex h-8 w-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted"
                               >
@@ -107,29 +103,20 @@ export function CartPageView() {
                               </span>
                               <button
                                 type="button"
-                                onClick={() => changeQuantity(product, 1)}
-                                disabled={
-                                  !product.inStock ||
-                                  (product.stockCount !== undefined &&
-                                    item.quantity >= product.stockCount)
-                                }
+                                onClick={() => void changeItemQuantity(item.productId, 1)}
+                                disabled={item.available === false || (item.stockCount !== undefined && item.quantity >= item.stockCount)}
                                 aria-label={`Increase ${item.name} quantity`}
                                 className="flex h-8 w-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted disabled:opacity-50"
                               >
                                 +
                               </button>
-                            </div>
-                          ) : (
-                            <span className="text-sm">Qty {item.quantity}</span>
-                          )}
+                          </div>
                           <span className="w-20 text-right font-semibold tabular-nums text-ink">
-                            {formatCurrency(
-                              item.unitPriceCents * item.quantity,
-                            )}
+                            {formatCurrency(item.unitPriceCents * item.quantity)}
                           </span>
                           <button
                             type="button"
-                            onClick={() => removeProduct(item.productId)}
+                            onClick={() => void removeProduct(item.productId)}
                             className="text-xs font-semibold text-danger hover:underline"
                           >
                             Remove
@@ -148,45 +135,39 @@ export function CartPageView() {
                     <div className="flex justify-between gap-3 text-ink-muted">
                       <span>Subtotal</span>
                       <span className="font-medium tabular-nums text-ink">
-                        {formatCurrency(summary.subtotalCents)}
+                        {formatCurrency(subtotalCents)}
                       </span>
                     </div>
+                    {discountCents > 0 && (
+                      <div className="flex justify-between gap-3 text-ink-muted">
+                        <span>Discount</span>
+                        <span className="font-medium tabular-nums text-success">
+                          −{formatCurrency(discountCents)}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex justify-between gap-3 text-ink-muted">
-                      <span>Delivery (estimate)</span>
-                      <span className="font-medium tabular-nums text-ink">
-                        {formatCurrency(summary.deliveryTotalCents)}
-                      </span>
+                      <span>Delivery</span>
+                      <span className="font-medium text-ink">Calculated at checkout</span>
                     </div>
                     <p className="text-xs leading-relaxed text-ink-subtle">
-                      Delivery is a temporary estimate based on this shop&apos;s
-                      mock fee and may be confirmed at checkout.
+                      The server calculates delivery charges from your saved address and the shop location.
                     </p>
                   </div>
                   <div className="flex justify-between gap-3 font-display text-base font-bold text-ink">
-                    <span>Total</span>
-                    <span className="tabular-nums">
-                      {formatCurrency(summary.grandTotalCents)}
-                    </span>
+                    <span>Items total</span>
+                    <span className="tabular-nums">{formatCurrency(totalCents)}</span>
                   </div>
-                  <Button
-                    fullWidth
-                    size="lg"
-                    onClick={() =>
-                      setCheckoutNotice(
-                        "Checkout is a frontend preview. No order has been placed; your cart remains available in this session.",
-                      )
-                    }
+                  {error && <p role="alert" className="text-xs text-danger">{error}</p>}
+                  <Link
+                    href="/checkout"
+                    className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas hover:bg-primary-hover"
                   >
                     Continue to checkout
-                  </Button>
-                  {checkoutNotice && (
-                    <p role="status" className="text-xs leading-relaxed text-primary-ink">
-                      {checkoutNotice}
-                    </p>
-                  )}
+                  </Link>
                   <button
                     type="button"
-                    onClick={clearCart}
+                    onClick={() => void clearCart()}
                     className="w-full text-center text-xs font-medium text-ink-subtle hover:text-danger"
                   >
                     Clear cart

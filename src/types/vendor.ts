@@ -1,4 +1,5 @@
 export type VendorCategory =
+  | "local-grocery"
   | "organic-grocer"
   | "bakery"
   | "butcher-seafood"
@@ -15,15 +16,16 @@ export interface Vendor {
   tagline: string;
   category: VendorCategory;
   neighborhood: string;
-  eligibleZoneIds: string[];
-  distanceKm: number;
-  etaMinutesMin: number;
-  etaMinutesMax: number;
-  openUntil: string;
-  rating: number;
-  reviewCount: number;
+  eligibleZoneIds?: string[];
+  distanceKm?: number;
+  etaMinutesMin?: number;
+  etaMinutesMax?: number;
+  meetsDeliveryTarget?: boolean;
+  openUntil?: string;
+  rating?: number;
+  reviewCount?: number;
   minimumOrderCents: number;
-  deliveryFeeCents: number;
+  deliveryFeeCents?: number;
   freeDeliveryThresholdCents?: number;
   status: VendorStatus;
   isFeatured?: boolean;

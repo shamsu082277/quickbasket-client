@@ -4,9 +4,23 @@ import Link from "next/link";
 import { Badge, Button, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
 import { ROUTES } from "@/constants";
 import { useAuth } from "@/features/auth/context/auth-provider";
+import { useState } from "react";
 
 export function ProfileView() {
-  const { user, logout } = useAuth();
+  const { user, isLoading, logout } = useAuth();
+  const [feedback, setFeedback] = useState("");
+
+  async function handleLogout() {
+    try {
+      await logout();
+    } catch (error) {
+      setFeedback(
+        error instanceof Error
+          ? `Signed out on this device, but server logout failed: ${error.message}`
+          : "Signed out on this device, but server logout failed.",
+      );
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -22,7 +36,7 @@ export function ProfileView() {
                     Your profile
                   </h1>
                   <p className="text-sm text-ink-muted">
-                    Your temporary QuickBasket account details.
+                    Your account details from QuickBasket.
                   </p>
                 </div>
 
@@ -43,9 +57,14 @@ export function ProfileView() {
                   </div>
                 </dl>
 
-                <Button variant="outline" onClick={logout}>
+                {feedback && <p role="alert" className="text-sm text-danger">{feedback}</p>}
+                <Button variant="outline" onClick={() => void handleLogout()}>
                   Sign out
                 </Button>
+              </Card>
+            ) : isLoading ? (
+              <Card variant="muted" role="status" className="text-center text-sm text-ink-muted">
+                Loading your profile...
               </Card>
             ) : (
               <Card variant="muted" className="space-y-4 text-center">

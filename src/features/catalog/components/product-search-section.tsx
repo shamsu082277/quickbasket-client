@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Button, Container, Input, Section } from "@/components";
 import { useDebounce } from "@/hooks";
+import { searchProducts } from "@/services";
 import type { Product } from "@/types";
 import { ProductCard } from "./product-card";
 
@@ -15,30 +16,45 @@ const QUICK_SEARCH_TERMS = [
   "Mangoes",
 ];
 
-export interface ProductSearchSectionProps {
-  products: Product[];
-}
-
-export function ProductSearchSection({ products }: ProductSearchSectionProps) {
+export function ProductSearchSection() {
   const [searchInput, setSearchInput] = useState("");
   const debouncedQuery = useDebounce(searchInput, 180);
   const normalizedQuery = debouncedQuery.trim().toLowerCase();
+  const [matchingProducts, setMatchingProducts] = useState<Product[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
 
-  const matchingProducts = useMemo(() => {
-    if (!normalizedQuery) return [];
-    return products.filter((product) => {
-      const haystack = [
-        product.name,
-        product.vendorName,
-        product.categorySlug.replace("-", " "),
-        product.originNote ?? "",
-        ...product.tags,
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(normalizedQuery);
-    });
-  }, [normalizedQuery, products]);
+  useEffect(() => {
+    if (!normalizedQuery) {
+      setMatchingProducts([]);
+      setSearchError("");
+      setIsSearching(false);
+      return;
+    }
+
+    let active = true;
+    setIsSearching(true);
+    setSearchError("");
+    searchProducts(normalizedQuery)
+      .then((results) => {
+        if (active) setMatchingProducts(results);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setMatchingProducts([]);
+          setSearchError(
+            error instanceof Error ? error.message : "Product search failed.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsSearching(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [normalizedQuery]);
 
   const hasActiveSearch = normalizedQuery.length > 0;
 
@@ -137,7 +153,13 @@ export function ProductSearchSection({ products }: ProductSearchSectionProps) {
               </Button>
             </div>
 
-            {matchingProducts.length > 0 ? (
+            {isSearching ? (
+              <p role="status" className="text-sm text-ink-muted">Searching live products...</p>
+            ) : searchError ? (
+              <p role="alert" className="text-sm text-danger">
+                Product search is unavailable: {searchError}
+              </p>
+            ) : matchingProducts.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {matchingProducts.map((product) => (
                   <ProductCard

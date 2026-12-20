@@ -10,6 +10,7 @@ import type { Vendor, VendorCategory } from "@/types";
 import { TARGET_DELIVERY_MINUTES } from "../utils/shop-discovery";
 
 const CATEGORY_LABELS: Record<VendorCategory, string> = {
+  "local-grocery": "Neighborhood shop",
   "organic-grocer": "Grocery store",
   bakery: "Bakery & snacks",
   "butcher-seafood": "Fish & meat market",
@@ -40,6 +41,8 @@ export function VendorCard({
       : vendor.status === "closing-soon"
         ? "warning"
         : "success";
+  const hasEta =
+    vendor.etaMinutesMin !== undefined && vendor.etaMinutesMax !== undefined;
 
   return (
     <Card
@@ -67,15 +70,17 @@ export function VendorCard({
             {availabilityLabel}
           </Badge>
           <Badge
-            variant={meetsDeliveryTarget ? "primary" : "warning"}
+            variant={meetsDeliveryTarget ? "primary" : hasEta ? "warning" : "neutral"}
             className="shadow-sm"
           >
             {meetsDeliveryTarget
               ? `Within ${TARGET_DELIVERY_MINUTES} min`
-              : formatDeliveryEta(
+              : hasEta
+                ? formatDeliveryEta(
                   vendor.etaMinutesMin,
                   vendor.etaMinutesMax,
-                )}
+                  )
+                : "Set location for ETA"}
           </Badge>
         </div>
         {vendor.isExpress && (
@@ -98,9 +103,11 @@ export function VendorCard({
               {vendor.name}
             </h3>
           </div>
-          <span className="shrink-0 rounded-lg bg-warning-soft/70 px-2 py-1 text-sm font-bold text-ink tabular-nums">
-            ★ {vendor.rating.toFixed(1)}
-          </span>
+          {vendor.rating !== undefined && vendor.rating > 0 && (
+            <span className="shrink-0 rounded-lg bg-warning-soft/70 px-2 py-1 text-sm font-bold text-ink tabular-nums">
+              ★ {vendor.rating.toFixed(1)}
+            </span>
+          )}
         </div>
 
         <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-relaxed text-ink-muted">
@@ -108,14 +115,18 @@ export function VendorCard({
         </p>
 
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border/70 py-3 text-xs font-medium text-ink-subtle">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="text-primary" aria-hidden="true">⌖</span>
-            {formatDistanceKm(vendor.distanceKm)} away
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="text-primary" aria-hidden="true">★</span>
-            {vendor.reviewCount} reviews
-          </span>
+          {vendor.distanceKm !== undefined && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-primary" aria-hidden="true">⌖</span>
+              {formatDistanceKm(vendor.distanceKm)} away
+            </span>
+          )}
+          {vendor.reviewCount !== undefined && vendor.reviewCount > 0 && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-primary" aria-hidden="true">★</span>
+              {vendor.reviewCount} reviews
+            </span>
+          )}
           {vendor.minimumOrderCents > 0 && (
             <span>
               Min. {formatCurrency(vendor.minimumOrderCents)}

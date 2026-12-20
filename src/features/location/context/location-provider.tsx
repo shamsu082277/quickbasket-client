@@ -4,13 +4,16 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { APP_CONFIG } from "@/constants";
 import { MOCK_DELIVERY_ZONES } from "@/data";
+import { useAuth } from "@/features/auth/context/auth-provider";
 import { useLocalStorage } from "@/hooks";
+import { addressApi, type ApiAddress } from "@/services";
 import {
   getBrowserCoordinates,
   getDefaultDeliveryLocation,
@@ -31,6 +34,7 @@ const FALLBACK_LOCATION = getDefaultDeliveryLocation();
 
 export interface LocationContextValue {
   zones: DeliveryZone[];
+  savedAddresses: ApiAddress[];
   selectedLocation: SelectedDeliveryLocation;
   hasCustomLocation: boolean;
   status: AsyncStatus;
@@ -49,6 +53,7 @@ export interface LocationContextValue {
     zoneId: string,
     streetDetails?: string,
   ) => Promise<LocationLookupResult>;
+  selectSavedAddress: (addressId: string) => boolean;
   updateStreetDetails: (streetLine: string) => boolean;
 }
 
@@ -63,6 +68,7 @@ export function LocationProvider({
   children,
   initialZones = MOCK_DELIVERY_ZONES,
 }: LocationProviderProps) {
+  const { user, isLoading: authLoading } = useAuth();
   const [storedLocation, setStoredLocation] =
     useLocalStorage<SelectedDeliveryLocation | null>(
       APP_CONFIG.storageKeys.deliveryLocation,
@@ -73,9 +79,39 @@ export function LocationProvider({
   const [errorCode, setErrorCode] = useState<LocationErrorCode | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState<ApiAddress[]>([]);
 
   const selectedLocation = storedLocation ?? FALLBACK_LOCATION;
   const hasCustomLocation = storedLocation !== null;
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user || user.role !== "customer") {
+      setSavedAddresses([]);
+      return;
+    }
+
+    let active = true;
+    addressApi
+      .list()
+      .then((addresses) => {
+        if (active) setSavedAddresses(addresses.filter((address) => address.location));
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setSavedAddresses([]);
+          setErrorMessage(
+            cause instanceof Error
+              ? `Saved delivery addresses could not be loaded: ${cause.message}`
+              : "Saved delivery addresses could not be loaded.",
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
 
   const applyLookupResult = useCallback(
     (result: LocationLookupResult): LocationLookupResult => {
@@ -186,6 +222,38 @@ export function LocationProvider({
     [setStoredLocation],
   );
 
+  const selectSavedAddress = useCallback(
+    (addressId: string) => {
+      const address = savedAddresses.find((item) => item.id === addressId);
+      if (!address?.location) return false;
+      const [lng, lat] = address.location.coordinates;
+      const zone =
+        MOCK_DELIVERY_ZONES.find(
+          (item) => item.postalCode === address.postalCode,
+        ) ?? null;
+      setStoredLocation({
+        displayAddress: [address.streetAddress, address.locality, address.city]
+          .filter(Boolean)
+          .join(", "),
+        streetLine: address.streetAddress,
+        postalCode: address.postalCode,
+        localityType: address.localityType,
+        localityName: address.locality,
+        source: "manual",
+        isVerifiedStreetAddress: true,
+        coordinates: { lat, lng },
+        zone,
+        serviceable: true,
+        updatedAt: new Date().toISOString(),
+      });
+      setStatus("success");
+      setErrorCode(null);
+      setErrorMessage(null);
+      return true;
+    },
+    [savedAddresses, setStoredLocation],
+  );
+
   const clearLocationError = useCallback(() => {
     setErrorCode(null);
     setErrorMessage(null);
@@ -198,6 +266,7 @@ export function LocationProvider({
   const value = useMemo<LocationContextValue>(
     () => ({
       zones: initialZones,
+      savedAddresses,
       selectedLocation,
       hasCustomLocation,
       status,
@@ -210,10 +279,12 @@ export function LocationProvider({
       detectCurrentLocation,
       submitManualAddress,
       selectLocality,
+      selectSavedAddress,
       updateStreetDetails,
     }),
     [
       initialZones,
+      savedAddresses,
       selectedLocation,
       hasCustomLocation,
       status,
@@ -226,6 +297,7 @@ export function LocationProvider({
       detectCurrentLocation,
       submitManualAddress,
       selectLocality,
+      selectSavedAddress,
       updateStreetDetails,
     ],
   );

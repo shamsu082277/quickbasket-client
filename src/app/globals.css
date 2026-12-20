@@ -173,25 +173,6 @@
     text-rendering: optimizeLegibility;
   }
 
-  html[data-theme-transition],
-  html[data-theme-transition] *,
-  html[data-theme-transition] *::before,
-  html[data-theme-transition] *::after {
-    transition-property:
-      background-color,
-      border-color,
-      color,
-      fill,
-      stroke,
-      box-shadow,
-      outline-color,
-      text-decoration-color,
-      transform,
-      opacity;
-    transition-duration: 180ms;
-    transition-timing-function: ease;
-  }
-
   h1,
   h2,
   h3,
@@ -211,15 +192,30 @@
   body {
     scroll-behavior: auto;
   }
-
-  html[data-theme-transition],
-  html[data-theme-transition] *,
-  html[data-theme-transition] *::before,
-  html[data-theme-transition] *::after {
-    transition-duration: 0.01ms;
-  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.theme-toggle-sun {
+  display: none;
+}
+
+html[data-theme="dark"] .theme-toggle-sun {
+  display: block;
+}
+
+html[data-theme="dark"] .theme-toggle-moon {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) .theme-toggle-sun {
+    display: block;
+  }
+
+  html:not([data-theme]) .theme-toggle-moon {
+    display: none;
+  }
 }

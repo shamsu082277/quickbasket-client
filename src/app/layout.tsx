@@ -4,7 +4,7 @@ import { BRAND } from "@/constants";
 import { AuthProvider } from "@/features/auth/context/auth-provider";
 import { CartProvider } from "@/features/cart/context/cart-provider";
 import { LocationProvider } from "@/features/location";
-import Script from "next/script";
+import { ThemeProvider } from "@/features/theme/theme-provider";
 import "./globals.css";
 
 const inter = Inter({
@@ -58,26 +58,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-canvas text-ink">
-        <Script id="quickbasket-theme-init" strategy="beforeInteractive">
-          {`(() => {
-            const key = "quickbasket-theme";
-            let theme;
-            try {
-              const saved = window.localStorage.getItem(key);
-              theme = saved === "light" || saved === "dark"
-                ? saved
-                : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-            } catch {
-              theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-            }
-            document.documentElement.dataset.theme = theme;
-          })();`}
-        </Script>
-        <LocationProvider>
+        <ThemeProvider>
           <AuthProvider>
-            <CartProvider>{children}</CartProvider>
+            <LocationProvider>
+              <CartProvider>{children}</CartProvider>
+            </LocationProvider>
           </AuthProvider>
-        </LocationProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

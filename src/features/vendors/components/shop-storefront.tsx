@@ -21,7 +21,9 @@ export function ShopStorefront({
 }: ShopStorefrontProps) {
   const meetsDeliveryTarget =
     vendor.status !== "closed" &&
-    vendor.etaMinutesMax <= TARGET_DELIVERY_MINUTES;
+    vendor.meetsDeliveryTarget === true;
+  const hasEta =
+    vendor.etaMinutesMin !== undefined && vendor.etaMinutesMax !== undefined;
   const availabilityLabel =
     vendor.status === "closed"
       ? "Closed"
@@ -85,21 +87,23 @@ export function ShopStorefront({
                 <span>
                   ★ {vendor.rating.toFixed(1)} ({vendor.reviewCount} reviews)
                 </span>
-                <span>{formatDistanceKm(vendor.distanceKm)} away</span>
+                {vendor.distanceKm !== undefined && (
+                  <span>{formatDistanceKm(vendor.distanceKm)} away</span>
+                )}
                 <span>
-                  {formatDeliveryEta(
-                    vendor.etaMinutesMin,
-                    vendor.etaMinutesMax,
-                  )}{" "}
-                  delivery
+                  {hasEta
+                    ? `${formatDeliveryEta(vendor.etaMinutesMin, vendor.etaMinutesMax)} delivery`
+                    : "Delivery estimate depends on your location"}
                 </span>
                 <span>
                   Minimum order {formatCurrency(vendor.minimumOrderCents)}
                 </span>
                 <Badge variant={meetsDeliveryTarget ? "primary" : "warning"}>
-                  {meetsDeliveryTarget
-                    ? `Meets ${TARGET_DELIVERY_MINUTES}-minute target`
-                    : `Outside ${TARGET_DELIVERY_MINUTES}-minute target`}
+                  {hasEta
+                    ? meetsDeliveryTarget
+                      ? `Meets ${TARGET_DELIVERY_MINUTES}-minute target`
+                      : `Outside ${TARGET_DELIVERY_MINUTES}-minute target`
+                    : "Set a location for delivery estimate"}
                 </Badge>
               </div>
             </Card>

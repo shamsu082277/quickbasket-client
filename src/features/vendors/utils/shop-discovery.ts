@@ -23,17 +23,19 @@ export function getNearbyShops(
   return vendors
     .filter(
       (vendor) =>
-        vendor.eligibleZoneIds.includes(zoneId) &&
-        vendor.distanceKm <= radiusKm,
+        vendor.eligibleZoneIds?.includes(zoneId) === true &&
+        (vendor.distanceKm ?? Number.POSITIVE_INFINITY) <= radiusKm,
     )
     .map((vendor) => ({
       vendor,
       meetsDeliveryTarget:
-        vendor.status !== "closed" && vendor.etaMinutesMax <= targetMinutes,
+        vendor.status !== "closed" &&
+        (vendor.etaMinutesMax ?? Number.POSITIVE_INFINITY) <= targetMinutes,
     }))
     .sort(
       (left, right) =>
         Number(right.meetsDeliveryTarget) - Number(left.meetsDeliveryTarget) ||
-        left.vendor.distanceKm - right.vendor.distanceKm,
+        (left.vendor.distanceKm ?? Number.POSITIVE_INFINITY) -
+        (right.vendor.distanceKm ?? Number.POSITIVE_INFINITY),
     );
 }

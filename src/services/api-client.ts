@@ -13,6 +13,25 @@ export class ApiError extends Error {
   }
 }
 
+const ACCESS_TOKEN_KEY = "quickbasket-access-token";
+
+export function getAccessToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(ACCESS_TOKEN_KEY);
+}
+
+export function setAccessToken(token: string): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(ACCESS_TOKEN_KEY, token);
+  }
+}
+
+export function clearAccessToken(): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+  }
+}
+
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   params?: Record<string, string | number | boolean | undefined>;
   body?: unknown;
@@ -56,12 +75,19 @@ export async function apiRequest<T>(
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    const requestHeaders = new Headers(headers);
+    if (body !== undefined && !requestHeaders.has("Content-Type")) {
+      requestHeaders.set("Content-Type", "application/json");
+    }
+    requestHeaders.set("Accept", "application/json");
+    const accessToken = getAccessToken();
+    if (accessToken && !requestHeaders.has("Authorization")) {
+      requestHeaders.set("Authorization", `Bearer ${accessToken}`);
+    }
+
     const response = await fetch(buildRequestUrl(path, params), {
       ...rest,
-      headers: {
-        "Content-Type": "application/json",
-        ...headers,
-      },
+      headers: requestHeaders,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: options.signal ?? controller.signal,
     });
@@ -72,6 +98,10 @@ export async function apiRequest<T>(
     const payload = isJson ? await response.json() : await response.text();
 
     if (!response.ok) {
+      if (response.status === 401 && accessToken) {
+        clearAccessToken();
+        window.dispatchEvent(new Event("quickbasket:auth-expired"));
+      }
       const message =
         typeof payload === "object" &&
         payload !== null &&
@@ -81,6 +111,16 @@ export async function apiRequest<T>(
           : `Request failed with status ${response.status}`;
 
       throw new ApiError(message, response.status, payload);
+    }
+
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "status" in payload &&
+      "message" in payload &&
+      typeof payload.message === "string"
+    ) {
+      return ("data" in payload ? payload.data : undefined) as T;
     }
 
     return payload as T;

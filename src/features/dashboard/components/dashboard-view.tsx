@@ -276,7 +276,9 @@ function SkeletonRows() {
 
 export function DashboardView() {
   const { user } = useAuth();
-  const [role, setRole] = useState<DashboardRole>("customer");
+  const [role, setRole] = useState<DashboardRole>(
+    user?.role === "store-manager" ? "store-manager" : "customer",
+  );
   const [section, setSection] = useState("Overview");
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -318,12 +320,6 @@ export function DashboardView() {
   }, [activeSection, extraProducts, role, search]);
 
   useEffect(() => {
-    if (user?.role === "store-manager") {
-      setRole("store-manager");
-    }
-  }, [user?.role]);
-
-  useEffect(() => {
     if (!toast) return;
     const timeout = window.setTimeout(() => setToast(null), 3600);
     return () => window.clearTimeout(timeout);
@@ -360,11 +356,17 @@ export function DashboardView() {
     const price = Number(productPrice);
     const stock = Number(productStock);
 
-    if (!name || !productCategory || !Number.isFinite(price) || price <= 0) {
+    if (
+      name.length < 2 ||
+      !productCategory ||
+      !productPrice ||
+      !Number.isFinite(price) ||
+      price <= 0
+    ) {
       setFormError("Enter a product name, category, and price greater than zero.");
       return;
     }
-    if (!Number.isInteger(stock) || stock < 0) {
+    if (!productStock || !Number.isInteger(stock) || stock < 0) {
       setFormError("Stock must be a whole number of zero or more.");
       return;
     }

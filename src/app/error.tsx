@@ -1,13 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 
 export default function ErrorPage({
   reset,
+  error,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    console.error(error);
+  }, [error]);
+
   return (
     <main className="grid min-h-screen place-items-center px-5 py-16">
       <section className="w-full max-w-lg rounded-3xl border border-border bg-surface p-8 text-center shadow-card sm:p-10">

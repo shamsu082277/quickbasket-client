@@ -4,6 +4,7 @@ import { BRAND } from "@/constants";
 import { AuthProvider } from "@/features/auth/context/auth-provider";
 import { CartProvider } from "@/features/cart/context/cart-provider";
 import { LocationProvider } from "@/features/location";
+import Script from "next/script";
 import "./globals.css";
 
 const inter = Inter({
@@ -41,7 +42,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#faf8f4",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#090909" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
@@ -50,8 +54,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${inter.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
+      <Script id="quickbasket-theme-init" strategy="beforeInteractive">
+        {`(() => {
+          const key = "quickbasket-theme";
+          let theme;
+          try {
+            const saved = window.localStorage.getItem(key);
+            theme = saved === "light" || saved === "dark"
+              ? saved
+              : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          } catch {
+            theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          }
+          document.documentElement.dataset.theme = theme;
+        })();`}
+      </Script>
       <body className="min-h-full flex flex-col bg-canvas text-ink">
         <LocationProvider>
           <AuthProvider>

@@ -1,48 +1,122 @@
 @import "tailwindcss";
 
 :root {
-  /* Surface & Canvas Tokens */
-  --qb-canvas: #faf8f4;
+  color-scheme: light;
+  --qb-canvas: #ffffff;
   --qb-surface: #ffffff;
-  --qb-surface-muted: #f2ede3;
+  --qb-surface-muted: #f4f4f5;
   --qb-surface-elevated: #ffffff;
 
-  /* Ink / Typography Tokens */
-  --qb-ink: #16211b;
-  --qb-ink-muted: #4b5b52;
-  --qb-ink-subtle: #738279;
+  --qb-ink: #111111;
+  --qb-ink-muted: #404040;
+  --qb-ink-subtle: #666666;
 
-  /* Brand Primary: Botanical Market Green */
-  --qb-primary: #15693b;
-  --qb-primary-hover: #0f522d;
-  --qb-primary-soft: #e6f4ec;
-  --qb-primary-ink: #0e4a29;
+  --qb-primary: #111111;
+  --qb-primary-hover: #333333;
+  --qb-primary-soft: #eeeeee;
+  --qb-primary-ink: #111111;
 
-  /* Brand Accent: Harvest Clementine */
-  --qb-accent: #e46317;
-  --qb-accent-hover: #c9520d;
-  --qb-accent-soft: #fff0e6;
-  --qb-accent-ink: #993b06;
+  --qb-accent: #404040;
+  --qb-accent-hover: #262626;
+  --qb-accent-soft: #eeeeee;
+  --qb-accent-ink: #262626;
 
-  /* Semantic Feedback */
-  --qb-success: #15803d;
-  --qb-success-soft: #dcfce7;
-  --qb-warning: #b45309;
-  --qb-warning-soft: #fef3c7;
-  --qb-danger: #b91c1c;
-  --qb-danger-soft: #fee2e2;
+  --qb-success: #262626;
+  --qb-success-soft: #ededed;
+  --qb-warning: #404040;
+  --qb-warning-soft: #f0f0f0;
+  --qb-danger: #171717;
+  --qb-danger-soft: #eeeeee;
 
-  /* Borders & Focus */
-  --qb-border: #e5dfd2;
-  --qb-border-strong: #cfc7b6;
-  --qb-ring: #15693b;
+  --qb-border: #e5e5e5;
+  --qb-border-strong: #a3a3a3;
+  --qb-ring: #111111;
 
-  /* Elevation */
-  --qb-shadow-sm: 0 1px 2px rgb(22 33 27 / 0.05);
-  --qb-shadow-card: 0 4px 16px -4px rgb(22 33 27 / 0.07),
-    0 1px 3px rgb(22 33 27 / 0.04);
-  --qb-shadow-elevated: 0 14px 32px -10px rgb(22 33 27 / 0.12),
-    0 4px 10px -2px rgb(22 33 27 / 0.05);
+  --qb-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
+  --qb-shadow-card: 0 4px 16px -4px rgb(0 0 0 / 0.07),
+    0 1px 3px rgb(0 0 0 / 0.04);
+  --qb-shadow-elevated: 0 14px 32px -10px rgb(0 0 0 / 0.12),
+    0 4px 10px -2px rgb(0 0 0 / 0.05);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --qb-canvas: #090909;
+  --qb-surface: #111111;
+  --qb-surface-muted: #1c1c1c;
+  --qb-surface-elevated: #181818;
+
+  --qb-ink: #f5f5f5;
+  --qb-ink-muted: #d4d4d4;
+  --qb-ink-subtle: #a3a3a3;
+
+  --qb-primary: #f5f5f5;
+  --qb-primary-hover: #e5e5e5;
+  --qb-primary-soft: #262626;
+  --qb-primary-ink: #f5f5f5;
+
+  --qb-accent: #e5e5e5;
+  --qb-accent-hover: #d4d4d4;
+  --qb-accent-soft: #262626;
+  --qb-accent-ink: #f5f5f5;
+
+  --qb-success: #e5e5e5;
+  --qb-success-soft: #222222;
+  --qb-warning: #d4d4d4;
+  --qb-warning-soft: #222222;
+  --qb-danger: #f5f5f5;
+  --qb-danger-soft: #252525;
+
+  --qb-border: #303030;
+  --qb-border-strong: #555555;
+  --qb-ring: #f5f5f5;
+
+  --qb-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --qb-shadow-card: 0 4px 16px -4px rgb(0 0 0 / 0.3),
+    0 1px 3px rgb(0 0 0 / 0.2);
+  --qb-shadow-elevated: 0 14px 32px -10px rgb(0 0 0 / 0.55),
+    0 4px 10px -2px rgb(0 0 0 / 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --qb-canvas: #090909;
+    --qb-surface: #111111;
+    --qb-surface-muted: #1c1c1c;
+    --qb-surface-elevated: #181818;
+
+    --qb-ink: #f5f5f5;
+    --qb-ink-muted: #d4d4d4;
+    --qb-ink-subtle: #a3a3a3;
+
+    --qb-primary: #f5f5f5;
+    --qb-primary-hover: #e5e5e5;
+    --qb-primary-soft: #262626;
+    --qb-primary-ink: #f5f5f5;
+
+    --qb-accent: #e5e5e5;
+    --qb-accent-hover: #d4d4d4;
+    --qb-accent-soft: #262626;
+    --qb-accent-ink: #f5f5f5;
+
+    --qb-success: #e5e5e5;
+    --qb-success-soft: #222222;
+    --qb-warning: #d4d4d4;
+    --qb-warning-soft: #222222;
+    --qb-danger: #f5f5f5;
+    --qb-danger-soft: #252525;
+
+    --qb-border: #303030;
+    --qb-border-strong: #555555;
+    --qb-ring: #f5f5f5;
+
+    --qb-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+    --qb-shadow-card: 0 4px 16px -4px rgb(0 0 0 / 0.3),
+      0 1px 3px rgb(0 0 0 / 0.2);
+    --qb-shadow-elevated: 0 14px 32px -10px rgb(0 0 0 / 0.55),
+      0 4px 10px -2px rgb(0 0 0 / 0.25);
+  }
 }
 
 @theme inline {
@@ -89,8 +163,8 @@
 
 @layer base {
   html {
-    color-scheme: light;
     scroll-behavior: smooth;
+    transition: background-color 160ms ease, color 160ms ease;
   }
 
   body {
@@ -98,6 +172,7 @@
     color: var(--qb-ink);
     font-family: var(--font-sans);
     text-rendering: optimizeLegibility;
+    transition: background-color 160ms ease, color 160ms ease;
   }
 
   h1,
@@ -111,6 +186,14 @@
   ::selection {
     background-color: var(--qb-primary-soft);
     color: var(--qb-primary-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms;
   }
 }
 

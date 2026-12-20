@@ -1,5 +1,9 @@
-import { ProfileView } from "@/features/auth";
+import { ProfileView, ProtectedRoute } from "@/features/auth";
 
 export default function ProfilePage() {
-  return <ProfileView />;
+  return (
+    <ProtectedRoute>
+      <ProfileView />
+    </ProtectedRoute>
+  );
 }

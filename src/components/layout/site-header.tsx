@@ -76,30 +76,30 @@ export function SiteHeader() {
           aria-label="Homepage sections"
           className="hidden items-center gap-6 text-sm font-medium text-ink-muted lg:flex"
         >
-          <a
-            href="#nearby-shops"
+          <Link
+            href={`${ROUTES.home}#nearby-shops`}
             className="transition-colors hover:text-primary-ink"
           >
             Nearby Shops
-          </a>
-          <a
-            href="#categories"
+          </Link>
+          <Link
+            href={`${ROUTES.home}#categories`}
             className="transition-colors hover:text-primary-ink"
           >
             Categories
-          </a>
-          <a
-            href="#featured-products"
+          </Link>
+          <Link
+            href={`${ROUTES.home}#featured-products`}
             className="transition-colors hover:text-primary-ink"
           >
             Fresh Shelf
-          </a>
-          <a
-            href="#how-it-works"
+          </Link>
+          <Link
+            href={`${ROUTES.home}#how-it-works`}
             className="transition-colors hover:text-primary-ink"
           >
             How It Works
-          </a>
+          </Link>
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">

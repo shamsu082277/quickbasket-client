@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Badge, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
+import { ROUTES } from "@/constants";
 import { GROCERY_IMAGES } from "@/data/images";
 import { useCart } from "@/features/cart/context/cart-provider";
 import { formatCurrency } from "@/lib";
@@ -160,7 +161,7 @@ export function CartPageView() {
                   </div>
                   {error && <p role="alert" className="text-xs text-danger">{error}</p>}
                   <Link
-                    href="/checkout"
+                    href={ROUTES.checkout}
                     className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas hover:bg-primary-hover"
                   >
                     Continue to checkout

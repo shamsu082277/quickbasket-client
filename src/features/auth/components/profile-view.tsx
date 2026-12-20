@@ -52,7 +52,11 @@ export function ProfileView() {
                   <div className="flex flex-wrap justify-between gap-2 p-4">
                     <dt className="text-sm text-ink-muted">Account type</dt>
                     <dd className="text-sm font-semibold capitalize text-ink">
-                      {user.role === "store-manager" ? "Store Manager" : "Customer"}
+                      {user.role === "store-manager"
+                        ? "Store Manager"
+                        : user.role === "admin"
+                          ? "Admin"
+                          : "Customer"}
                     </dd>
                   </div>
                 </dl>

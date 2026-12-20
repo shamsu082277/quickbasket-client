@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Badge, Button, Card, Container, Input, Section, SiteFooter, SiteHeader } from "@/components";
 import { ROUTES } from "@/constants";
@@ -14,6 +15,7 @@ type AuthMode = "login" | "register";
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const { login, register } = useAuth();
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,6 +32,25 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           ? await login(email, password)
           : await register({ name, email, password, role });
       setFeedback(result);
+      if (mode === "login" && result.ok) {
+        const requestedPath = new URLSearchParams(window.location.search).get("next");
+        let destination: string = ROUTES.dashboard;
+        if (requestedPath) {
+          try {
+            const target = new URL(requestedPath, window.location.origin);
+            if (
+              target.origin === window.location.origin &&
+              target.pathname !== ROUTES.login &&
+              target.pathname !== ROUTES.register
+            ) {
+              destination = `${target.pathname}${target.search}${target.hash}`;
+            }
+          } catch {
+            destination = ROUTES.dashboard;
+          }
+        }
+        router.replace(destination);
+      }
     } finally {
       setIsSubmitting(false);
     }

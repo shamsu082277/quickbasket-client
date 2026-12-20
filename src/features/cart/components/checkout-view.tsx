@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button, Card, Container, Input, Section, SiteFooter, SiteHeader } from "@/components";
+import { ROUTES } from "@/constants";
 import { useAuth } from "@/features/auth/context/auth-provider";
 import { useCart } from "@/features/cart/context/cart-provider";
 import { useDeliveryLocation } from "@/features/location/context/location-provider";
@@ -219,7 +220,7 @@ export function CheckoutView() {
               <Card variant="muted" className="space-y-4 text-center">
                 <h2 className="font-display text-xl font-bold text-ink">Sign in to checkout</h2>
                 <p className="text-sm text-ink-muted">Your saved cart and delivery address require a customer account.</p>
-                <Link href="/login" className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas">
+                <Link href={`${ROUTES.login}?next=${encodeURIComponent(ROUTES.checkout)}`} className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas">
                   Sign in
                 </Link>
               </Card>

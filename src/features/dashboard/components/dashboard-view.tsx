@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ROUTES } from "@/constants";
 import {
   useCallback,
   useEffect,
@@ -223,10 +224,10 @@ function recordsForSection(
   return [];
 }
 
-export function DashboardView() {
+export function DashboardView({ initialSection = "Overview" }: { initialSection?: string }) {
   const { user, isLoading: authLoading, logout, updateProfile } = useAuth();
   const { items: cartItems, itemCount } = useCart();
-  const [section, setSection] = useState("Overview");
+  const [section, setSection] = useState(initialSection);
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -531,7 +532,7 @@ export function DashboardView() {
         <section className="w-full max-w-md rounded-2xl border border-border bg-surface p-7 text-center shadow-xs">
           <h1 className="font-display text-2xl font-bold">Sign in to your dashboard</h1>
           <p className="mt-2 text-sm text-ink-muted">Dashboard information is loaded from your authenticated QuickBasket account.</p>
-          <Link href="/login" className="mt-5 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas">Sign in</Link>
+          <Link href={`${ROUTES.login}?next=${encodeURIComponent(ROUTES.dashboard)}`} className="mt-5 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas">Sign in</Link>
         </section>
       </main>
     );

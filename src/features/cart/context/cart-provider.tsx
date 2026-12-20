@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Badge, Button, Card } from "@/components";
 import { useAuth } from "@/features/auth/context/auth-provider";
+import { ROUTES } from "@/constants";
 import { cartApi, type ApiCart } from "@/services";
 import type { CartItem, Product } from "@/types";
 
@@ -55,6 +56,8 @@ function mapCart(cart: ApiCart): CartItem[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
+  const [loginReturnTo, setLoginReturnTo] = useState<string>(ROUTES.home);
+  const signInHref = `${ROUTES.login}?next=${encodeURIComponent(loginReturnTo)}`;
   const [items, setItems] = useState<CartItem[]>([]);
   const [shopId, setShopId] = useState<string | null>(null);
   const [shopName, setShopName] = useState<string | null>(null);
@@ -112,6 +115,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     async (product: Product) => {
       if (!product.inStock) return;
       if (!user || user.role !== "customer") {
+        if (typeof window !== "undefined") {
+          setLoginReturnTo(`${window.location.pathname}${window.location.search}`);
+        }
         setError("Sign in with a customer account to add products to your saved cart.");
         return;
       }
@@ -269,7 +275,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             ×
           </button>
           {!user && (
-            <Link href="/login" className="font-semibold underline">
+            <Link href={signInHref} className="font-semibold underline">
               Sign in
             </Link>
           )}

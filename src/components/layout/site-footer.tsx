@@ -87,12 +87,12 @@ export function SiteFooter() {
                 <ul className="space-y-2.5 text-sm text-ink-muted">
                   {column.links.map((item) => (
                     <li key={item.label}>
-                      <a
-                        href={item.href}
+                      <Link
+                        href={`${ROUTES.home}${item.href}`}
                         className="transition-colors hover:text-primary-ink"
                       >
                         {item.label}
-                      </a>
+                      </Link>
                     </li>
                   ))}
                 </ul>

@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
 import { useAuth } from "@/features/auth/context/auth-provider";
+import { ProtectedRoute } from "@/features/auth/components/protected-route";
 import { formatCurrency } from "@/lib";
 import { paymentApi, type ApiPayment } from "@/services";
 
@@ -107,14 +108,16 @@ function PaymentResultContent() {
 
 export default function PaymentResultPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="min-h-screen bg-canvas p-8">
-          <div className="mx-auto h-72 max-w-2xl animate-pulse rounded-2xl bg-surface" />
-        </main>
-      }
-    >
-      <PaymentResultContent />
-    </Suspense>
+    <ProtectedRoute requiredRole="customer">
+      <Suspense
+        fallback={
+          <main className="min-h-screen bg-canvas p-8">
+            <div className="mx-auto h-72 max-w-2xl animate-pulse rounded-2xl bg-surface" />
+          </main>
+        }
+      >
+        <PaymentResultContent />
+      </Suspense>
+    </ProtectedRoute>
   );
 }

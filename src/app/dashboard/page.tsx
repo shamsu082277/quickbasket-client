@@ -1,5 +1,10 @@
 import { DashboardView } from "@/features/dashboard/components/dashboard-view";
+import { ProtectedRoute } from "@/features/auth";
 
 export default function DashboardPage() {
-  return <DashboardView />;
+  return (
+    <ProtectedRoute>
+      <DashboardView />
+    </ProtectedRoute>
+  );
 }

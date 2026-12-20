@@ -7,12 +7,12 @@ import type { Product } from "@/types";
 import { ProductCard } from "./product-card";
 
 const QUICK_SEARCH_TERMS = [
-  "Sourdough",
-  "Avocados",
-  "Eggs",
-  "Salmon",
-  "Olive Oil",
-  "Honey",
+  "Rice",
+  "Masoor dal",
+  "Potatoes",
+  "Hilsa fish",
+  "Mustard oil",
+  "Mangoes",
 ];
 
 export interface ProductSearchSectionProps {
@@ -55,8 +55,7 @@ export function ProductSearchSection({ products }: ProductSearchSectionProps) {
               Search local grocery shelves
             </h2>
             <p className="text-sm text-ink-muted">
-              Look up fresh produce, bakery loaves, dairy, or pantry goods
-              across nearby stores.
+              Find everyday Bangladeshi groceries from nearby neighborhood shops.
             </p>
           </div>
 
@@ -67,7 +66,7 @@ export function ProductSearchSection({ products }: ProductSearchSectionProps) {
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
               aria-label="Search grocery products across nearby shops"
-              placeholder="Try “sourdough”, “avocados”, “milk”, or “Greenleaf”..."
+              placeholder="Try “rice”, “masoor dal”, “hilsa”, or “mangoes”..."
               leftElement={
                 <svg
                   aria-hidden="true"
@@ -153,8 +152,8 @@ export function ProductSearchSection({ products }: ProductSearchSectionProps) {
                   No shelf items matched &ldquo;{debouncedQuery.trim()}&rdquo;
                 </p>
                 <p className="mt-1 text-sm text-ink-muted">
-                  Try searching by aisle or item like sourdough, eggs, olive
-                  oil, or salmon.
+                  Try searching for rice, lentils, vegetables, fresh fish, or
+                  seasonal fruit.
                 </p>
               </div>
             )}

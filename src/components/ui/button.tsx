@@ -22,16 +22,16 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-white shadow-xs hover:bg-primary-hover active:translate-y-px",
+    "bg-primary text-canvas shadow-xs hover:bg-primary-hover active:translate-y-px",
   secondary:
     "bg-surface-muted text-ink hover:bg-border active:translate-y-px",
   accent:
-    "bg-accent text-white shadow-xs hover:bg-accent-hover active:translate-y-px",
+    "bg-accent text-canvas shadow-xs hover:bg-accent-hover active:translate-y-px",
   outline:
     "border border-border-strong bg-surface text-ink hover:border-primary/40 hover:bg-primary-soft/40",
   ghost: "bg-transparent text-ink-muted hover:bg-surface-muted hover:text-ink",
   danger:
-    "bg-danger text-white shadow-xs hover:bg-danger/90 active:translate-y-px",
+    "bg-danger text-canvas shadow-xs hover:bg-danger/90 active:translate-y-px",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {

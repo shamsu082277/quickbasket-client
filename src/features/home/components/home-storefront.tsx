@@ -30,6 +30,7 @@ import {
   VendorCard,
 } from "@/features/vendors";
 import type { Category, Product, Vendor } from "@/types";
+import { GROCERY_IMAGES } from "@/data/images";
 import { DeliveryBenefitsSection } from "./delivery-benefits-section";
 import { HowItWorksSection } from "./how-it-works-section";
 import { WhyChooseSection } from "./why-choose-section";
@@ -90,28 +91,28 @@ export function HomeStorefront({
         {/* 1. Hero Section */}
         <Section
           spacing="lg"
-          className="overflow-hidden border-b border-border/70 bg-gradient-to-br from-primary-soft/80 via-canvas to-accent-soft/35"
+          className="overflow-hidden border-b border-border/70 bg-surface-muted/40"
         >
           <Container>
             <div className="grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
               <div className="relative z-10 space-y-6">
                 <div className="space-y-3">
                   <h1 className="max-w-2xl font-display text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-[3.6rem]">
-                    Fresh Groceries.
+                    Fresh groceries.
                     <span className="mt-1 block text-primary">
-                      Right Around the Corner.
+                      From your local bazar.
                     </span>
                   </h1>
                   <p className="max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
-                    Discover nearby grocery shops and get your everyday
-                    essentials delivered right to your doorstep.
+                    Shop rice, lentils, fresh fish and vegetables from trusted
+                    neighborhood stores across Bangladesh.
                   </p>
                 </div>
 
                 <div className="flex flex-wrap gap-3">
                   <Link
                     href="#featured-products"
-                    className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-white shadow-card transition-all hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 text-base font-semibold text-canvas shadow-card transition-all hover:-translate-y-0.5 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                   >
                     Start Shopping
                   </Link>
@@ -127,21 +128,17 @@ export function HomeStorefront({
               </div>
 
               <div className="relative mx-auto w-full max-w-2xl lg:max-w-none">
-                <div
-                  aria-hidden="true"
-                  className="absolute -inset-4 rounded-[2.5rem] bg-gradient-to-br from-primary/15 via-transparent to-accent/20 blur-2xl"
-                />
-                <div className="relative h-[22rem] overflow-hidden rounded-[2rem] border-4 border-white/80 bg-surface shadow-elevated sm:h-[28rem] lg:h-[34rem]">
+                <div className="relative h-[22rem] overflow-hidden rounded-[2rem] border-4 border-border bg-surface shadow-elevated sm:h-[28rem] lg:h-[34rem]">
                   <Image
-                    src="/images/banners/hero-grocery-basket.jpg"
-                    alt="A colorful basket filled with fresh red and green peppers"
+                    src={GROCERY_IMAGES.vegetables}
+                    alt="Fresh vegetables displayed at a local grocery market"
                     fill
                     priority
                     sizes="(max-width: 1024px) 100vw, 50vw"
                     className="object-cover object-center"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent" />
-                  <div className="absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] items-center gap-3 rounded-2xl border border-white/70 bg-white/95 p-3.5 shadow-elevated backdrop-blur-sm sm:bottom-6 sm:left-6 sm:p-4">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+                  <div className="absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] items-center gap-3 rounded-2xl border border-border bg-surface/95 p-3.5 shadow-elevated backdrop-blur-sm sm:bottom-6 sm:left-6 sm:p-4">
                     <span
                       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary-ink"
                       aria-hidden="true"
@@ -169,10 +166,6 @@ export function HomeStorefront({
                     </span>
                   </div>
                 </div>
-                <span
-                  aria-hidden="true"
-                  className="absolute -right-3 -top-3 h-16 w-16 rounded-full border-[10px] border-accent-soft/80 sm:-right-5 sm:-top-5 sm:h-20 sm:w-20"
-                />
               </div>
             </div>
           </Container>
@@ -364,7 +357,7 @@ export function HomeStorefront({
                   aria-pressed={selectedCategorySlug === null}
                   className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                     selectedCategorySlug === null
-                      ? "bg-primary text-white"
+                      ? "bg-primary text-canvas"
                       : "border border-border bg-surface text-ink-muted hover:border-primary/40 hover:text-ink"
                   }`}
                 >
@@ -380,7 +373,7 @@ export function HomeStorefront({
                       aria-pressed={isActive}
                       className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                         isActive
-                          ? "bg-primary text-white"
+                          ? "bg-primary text-canvas"
                           : "border border-border bg-surface text-ink-muted hover:border-primary/40 hover:text-ink"
                       }`}
                     >

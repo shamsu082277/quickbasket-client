@@ -167,7 +167,7 @@ export function CategoryGrid({
                 className={cn(
                   "flex h-10 w-10 items-center justify-center rounded-xl transition-colors",
                   isSelected
-                    ? "bg-primary text-white"
+                    ? "bg-primary text-canvas"
                     : "bg-primary-soft text-primary-ink",
                 )}
               >

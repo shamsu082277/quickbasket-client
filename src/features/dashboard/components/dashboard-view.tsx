@@ -17,6 +17,7 @@ import {
   type DashboardRecord,
   type DashboardRole,
 } from "@/features/dashboard/data/dashboard-data";
+import { formatCurrency } from "@/lib";
 
 interface ToastMessage {
   id: number;
@@ -378,7 +379,7 @@ export function DashboardView() {
         subtitle: productCategory,
         detail: `${stock} units`,
         status: "Draft",
-        value: `$${price.toFixed(2)}`,
+        value: formatCurrency(Math.round(price * 100)),
       },
       ...current,
     ]);
@@ -390,7 +391,7 @@ export function DashboardView() {
     showToast(`${name} was added to the sample product list.`, "success");
   }
 
-  const greetingName = user?.name.split(" ")[0] || "Alex";
+  const greetingName = user?.name.split(" ")[0] || "Nusrat";
   const tableSection =
     activeSection !== "Overview" &&
     activeSection !== "Profile" &&
@@ -409,7 +410,7 @@ export function DashboardView() {
             </p>
             <div className="mt-2 flex items-center justify-between gap-2">
               <span className="text-sm font-bold text-ink">{roleData.label}</span>
-              <span className="rounded-full bg-white px-2 py-1 text-[10px] font-semibold text-primary-ink">
+              <span className="rounded-full bg-surface px-2 py-1 text-[10px] font-semibold text-primary-ink">
                 DEMO
               </span>
             </div>
@@ -515,7 +516,7 @@ export function DashboardView() {
                 <div className="hidden h-9 w-px bg-border sm:block" />
                 <div className="hidden text-right sm:block">
                   <p className="text-xs font-bold text-ink">
-                    {user?.name || "Alex Morgan"}
+                    {user?.name || "Nusrat Jahan"}
                   </p>
                   <p className="mt-0.5 text-[10px] capitalize text-ink-subtle">
                     {roleData.label}
@@ -624,7 +625,7 @@ export function DashboardView() {
                   <button
                     type="button"
                     onClick={() => chooseSection("Add Product")}
-                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-canvas transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <Icon name="plus" className="h-4 w-4" />
                     Add product
@@ -635,7 +636,7 @@ export function DashboardView() {
 
             <div
               role="note"
-              className="mb-6 flex items-start gap-3 rounded-2xl border border-[#e4d7b7] bg-[#fff9e9] px-4 py-3.5 text-sm text-[#72571c]"
+              className="mb-6 flex items-start gap-3 rounded-2xl border border-border bg-surface-muted px-4 py-3.5 text-sm text-ink-muted"
             >
               <span aria-hidden="true" className="mt-px font-bold">i</span>
               <p>
@@ -722,8 +723,8 @@ export function DashboardView() {
             {activeSection === "Profile" && (
               <ProfilePanel
                 role={role}
-                name={user?.name || "Alex Morgan"}
-                email={user?.email || "alex.morgan@example.com"}
+                name={user?.name || "Nusrat Jahan"}
+                email={user?.email || "nusrat.jahan@example.bd"}
                 onAction={showToast}
               />
             )}
@@ -791,7 +792,7 @@ function BrandMark() {
       aria-label="QuickBasket home"
       className="flex h-[72px] items-center gap-3 border-b border-border px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-white">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-canvas">
         <Icon name="cart" className="h-5 w-5" />
       </span>
       <span>
@@ -947,9 +948,9 @@ function Overview({
           <div className="mt-5 space-y-3">
             {(role === "customer"
               ? [
-                  ["Greenleaf Organic Market", "0.8 km · Organic grocer", "4.9"],
-                  ["Hearth & Crumb Bakery", "1.2 km · Bakery", "4.8"],
-                  ["Meadowbrook Creamery", "1.7 km · Dairy & eggs", "4.9"],
+                  ["Narsingdi Bazar", "0.8 km · Local grocery market", "4.9"],
+                  ["Mayer Doa Store", "1.1 km · Daily essentials", "4.8"],
+                  ["Bhai Bhai General Store", "1.3 km · Fresh vegetables", "4.7"],
                 ]
               : role === "admin"
                 ? [
@@ -1178,10 +1179,10 @@ function AddProductForm({
           </div>
           <div>
             <label htmlFor="product-price" className="text-sm font-semibold text-ink">
-              Price (USD) <span aria-hidden="true" className="text-danger">*</span>
+              Price (BDT) <span aria-hidden="true" className="text-danger">*</span>
             </label>
             <div className="relative">
-              <span aria-hidden="true" className="absolute left-3.5 top-[22px] text-sm text-ink-subtle">$</span>
+              <span aria-hidden="true" className="absolute left-3.5 top-[22px] text-sm text-ink-subtle">৳</span>
               <input
                 id="product-price"
                 type="number"
@@ -1227,7 +1228,7 @@ function AddProductForm({
           </p>
           <button
             type="submit"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-canvas transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <Icon name="plus" className="h-4 w-4" />
             Save sample product
@@ -1241,20 +1242,20 @@ function AddProductForm({
 function ShopPanel({ onAction }: { onAction: (message: string) => void }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-      <div className="bg-primary px-6 py-8 text-white sm:px-8">
-        <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+      <div className="bg-ink px-6 py-8 text-canvas sm:px-8">
+        <span className="rounded-full bg-canvas/15 px-3 py-1 text-xs font-semibold">
           Sample storefront
         </span>
-        <h2 className="mt-4 font-display text-2xl font-bold">Greenleaf Organic Market</h2>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-white/80">
-          Certified organic produce, orchard fruit, and zero-waste bulk pantry refills.
+        <h2 className="mt-4 font-display text-2xl font-bold">Narsingdi Bazar</h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-canvas/80">
+          Fresh vegetables, rice and daily groceries from trusted local suppliers.
         </p>
       </div>
       <div className="grid gap-4 p-5 sm:grid-cols-3 sm:p-7">
         {[
-          ["Location", "Greenwood Ave"],
+          ["Location", "Narsingdi Sadar, Narsingdi"],
           ["Opening hours", "Open until 9:00 PM"],
-          ["Customer rating", "4.9 / 5 · 412 reviews"],
+          ["Customer rating", "4.9 / 5 · 312 reviews"],
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-border p-4">
             <p className="text-xs font-semibold text-ink-subtle">{label}</p>
@@ -1273,7 +1274,7 @@ function ShopPanel({ onAction }: { onAction: (message: string) => void }) {
         <button
           type="button"
           onClick={() => onAction("Your sample storefront is ready to preview.")}
-          className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-canvas hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Preview shop
         </button>
@@ -1284,9 +1285,9 @@ function ShopPanel({ onAction }: { onAction: (message: string) => void }) {
 
 function CartPanel({ onAction }: { onAction: (message: string) => void }) {
   const items = [
-    ["Organic Hass Avocados", "Greenleaf Organic Market", "$5.49"],
-    ["Country Seeded Sourdough", "Hearth & Crumb Bakery", "$6.95"],
-    ["Pasture-Raised Eggs", "Meadowbrook Creamery & Co.", "$6.25"],
+    ["Miniket Rice · 5 kg", "Narsingdi Bazar", "৳445"],
+    ["Masoor Dal · 1 kg", "Mayer Doa Store", "৳135"],
+    ["Farm Fresh Eggs · 12 pcs", "Narayanganj Dairy & Foods", "৳155"],
   ];
 
   return (
@@ -1315,19 +1316,19 @@ function CartPanel({ onAction }: { onAction: (message: string) => void }) {
         <h2 className="font-display text-base font-bold text-ink">Basket summary</h2>
         <dl className="mt-5 space-y-3 text-sm">
           <div className="flex justify-between gap-3 text-ink-muted">
-            <dt>Subtotal</dt><dd>$18.69</dd>
+            <dt>Subtotal</dt><dd>৳735</dd>
           </div>
           <div className="flex justify-between gap-3 text-ink-muted">
-            <dt>Delivery</dt><dd>$2.49</dd>
+            <dt>Delivery</dt><dd>৳30</dd>
           </div>
           <div className="flex justify-between gap-3 border-t border-border pt-3 font-bold text-ink">
-            <dt>Total</dt><dd>$21.18</dd>
+            <dt>Total</dt><dd>৳765</dd>
           </div>
         </dl>
         <button
           type="button"
           onClick={() => onAction("Checkout is a demo action. No order has been placed.")}
-          className="mt-5 h-11 w-full rounded-xl bg-primary px-4 text-sm font-bold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="mt-5 h-11 w-full rounded-xl bg-primary px-4 text-sm font-bold text-canvas transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Continue to checkout
         </button>

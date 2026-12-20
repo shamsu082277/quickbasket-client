@@ -25,7 +25,7 @@ export function SiteHeader() {
             href={ROUTES.home}
             className="flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-canvas shadow-xs">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"

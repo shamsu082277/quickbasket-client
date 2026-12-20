@@ -232,7 +232,7 @@ export function LocationSelector({
                     className={cn(
                       "rounded-full px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer",
                       isActive
-                        ? "bg-primary text-white"
+                        ? "bg-primary text-canvas"
                         : "border border-border bg-surface-muted/70 text-ink-muted hover:text-ink",
                     )}
                   >

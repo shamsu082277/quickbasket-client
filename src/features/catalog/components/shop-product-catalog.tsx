@@ -141,7 +141,7 @@ export function ShopProductCatalog({
           aria-pressed={selectedCategory === null}
           className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
             selectedCategory === null
-              ? "bg-primary text-white"
+              ? "bg-primary text-canvas"
               : "border border-border bg-surface text-ink-muted hover:border-primary/40 hover:text-primary"
           }`}
         >
@@ -159,7 +159,7 @@ export function ShopProductCatalog({
               aria-pressed={isSelected}
               className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                 isSelected
-                  ? "bg-primary text-white"
+                  ? "bg-primary text-canvas"
                   : "border border-border bg-surface text-ink-muted hover:border-primary/40 hover:text-primary"
               }`}
             >

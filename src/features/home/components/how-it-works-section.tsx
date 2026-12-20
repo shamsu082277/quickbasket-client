@@ -5,22 +5,22 @@ const STEPS = [
     step: "01",
     title: "Pin your neighborhood block",
     description:
-      "Enter your street address or postal code to unlock independent grocers, bakeries, and farm stands delivering within your local radius.",
+      "Enter your address or four-digit postcode to see grocery shops serving your area in Bangladesh.",
     highlight: "Instant zone eligibility",
   },
   {
     step: "02",
     title: "Fill one multi-shop basket",
     description:
-      "Mix organic greens from the corner market with warm sourdough from the bakery and glass-bottle milk from the creamery—in a single checkout.",
+      "Add rice, lentils, vegetables and fresh fish from nearby shops to one convenient basket.",
     highlight: "Unified local checkout",
   },
   {
     step: "03",
     title: "Picked fresh & delivered fast",
     description:
-      "Trained neighborhood pickers select items right off local store shelves and pack them in insulated totes straight to your doorstep.",
-    highlight: "15–40 min delivery windows",
+      "Local shopkeepers select your groceries and deliver them to your home with care.",
+    highlight: "25–55 min delivery windows",
   },
 ] as const;
 

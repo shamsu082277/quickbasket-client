@@ -54,6 +54,7 @@ export interface LocationContextValue {
     streetDetails?: string,
   ) => Promise<LocationLookupResult>;
   selectSavedAddress: (addressId: string) => boolean;
+  addSavedAddress: (address: ApiAddress) => void;
   updateStreetDetails: (streetLine: string) => boolean;
 }
 
@@ -254,6 +255,14 @@ export function LocationProvider({
     [savedAddresses, setStoredLocation],
   );
 
+  const addSavedAddress = useCallback((address: ApiAddress) => {
+    if (!address.location) return;
+    setSavedAddresses((current) => [
+      address,
+      ...current.filter((item) => item.id !== address.id),
+    ]);
+  }, []);
+
   const clearLocationError = useCallback(() => {
     setErrorCode(null);
     setErrorMessage(null);
@@ -280,6 +289,7 @@ export function LocationProvider({
       submitManualAddress,
       selectLocality,
       selectSavedAddress,
+      addSavedAddress,
       updateStreetDetails,
     }),
     [
@@ -298,6 +308,7 @@ export function LocationProvider({
       submitManualAddress,
       selectLocality,
       selectSavedAddress,
+      addSavedAddress,
       updateStreetDetails,
     ],
   );

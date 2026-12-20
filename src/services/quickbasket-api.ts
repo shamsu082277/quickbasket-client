@@ -395,6 +395,8 @@ export const orderApi = {
   }) => apiRequest<CheckoutResult>("/api/orders", { method: "POST", body: input }),
   customerOrders: (page = 1, pageSize = 20) =>
     apiRequest<ApiOrderPage>("/api/orders/me", { params: { page, pageSize } }),
+  cancel: (orderId: string) =>
+    apiRequest<ApiOrder>(`/api/orders/${orderId}/cancel`, { method: "PATCH" }),
   shopOrders: (shopId: string, page = 1, pageSize = 20) =>
     apiRequest<ApiOrderPage>(`/api/orders/shop/${shopId}`, { params: { page, pageSize } }),
   updateStatus: (orderId: string, status: ApiOrder["status"]) =>
@@ -413,6 +415,8 @@ export const analyticsApi = {
 export const paymentApi = {
   methods: () =>
     apiRequest<{ cashOnDelivery: true; sslCommerz: boolean }>("/api/payments/methods"),
+  myHistory: (page = 1, pageSize = 100) =>
+    apiRequest<PaymentPageResult>("/api/payments/me", { params: { page, pageSize } }),
   adminHistory: (page = 1, pageSize = 100) =>
     apiRequest<PaymentPageResult>("/api/payments/admin", { params: { page, pageSize } }),
   initiate: (orderId: string) =>

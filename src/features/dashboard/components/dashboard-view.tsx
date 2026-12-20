@@ -2,403 +2,549 @@
 
 import Link from "next/link";
 import {
+  useCallback,
   useEffect,
   useMemo,
   useState,
   type FormEvent,
-  type ReactNode,
 } from "react";
 import { useAuth } from "@/features/auth/context/auth-provider";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
+import { useCart } from "@/features/cart/context/cart-provider";
+import { DASHBOARD_NAV, DASHBOARD_ROLE_LABELS, type DashboardRole } from "@/features/dashboard/data/dashboard-data";
 import {
-  DASHBOARD_NAV,
-  DASHBOARD_ROLES,
-  DASHBOARD_STATS,
-  getDashboardRecords,
-  type DashboardRecord,
-  type DashboardRole,
-} from "@/features/dashboard/data/dashboard-data";
+  addressApi,
+  analyticsApi,
+  authApi,
+  categoryApi,
+  orderApi,
+  paymentApi,
+  productApi,
+  shopApi,
+  type ApiAddress,
+  type ApiCategory,
+  type ApiOrder,
+  type ApiPayment,
+  type ApiProduct,
+  type ApiShop,
+  type ApiUser,
+  type DashboardData,
+} from "@/services";
 import { formatCurrency } from "@/lib";
 
-interface ToastMessage {
-  id: number;
-  message: string;
-  kind: "success" | "info";
+interface DashboardRecord {
+  id: string;
+  name: string;
+  subtitle: string;
+  detail: string;
+  status: string;
+  value: string;
+  actionLabel?: string;
 }
 
-const ICONS: Record<string, ReactNode> = {
-  grid: (
-    <>
-      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
-      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
-      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
-      <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
-    </>
-  ),
-  users: (
-    <>
-      <path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20" />
-      <circle cx="9.5" cy="7" r="4" />
-      <path d="M17 3.2a4 4 0 0 1 0 7.6M21 20v-1.5a4 4 0 0 0-3-3.87" />
-    </>
-  ),
-  "store-users": (
-    <>
-      <path d="M3 10h18l-1.3-6H4.3L3 10Z" />
-      <path d="M5 10v10h14V10M9 20v-6h6v6" />
-      <path d="M3 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2 2 0 0 0 4 0" />
-    </>
-  ),
-  store: (
-    <>
-      <path d="M3 10h18l-1.3-6H4.3L3 10Z" />
-      <path d="M5 10v10h14V10M9 20v-6h6v6" />
-      <path d="M3 10a2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2.5 2.5 0 0 0 5 0 2 2 0 0 0 4 0" />
-    </>
-  ),
-  category: (
-    <>
-      <rect x="3" y="3" width="8" height="8" rx="2" />
-      <rect x="13" y="3" width="8" height="8" rx="2" />
-      <rect x="3" y="13" width="8" height="8" rx="2" />
-      <rect x="13" y="13" width="8" height="8" rx="2" />
-    </>
-  ),
-  receipt: (
-    <>
-      <path d="M5 3.5h14v17l-3.5-2-3.5 2-3.5-2-3.5 2v-17Z" />
-      <path d="M8.5 8h7M8.5 12h7" />
-    </>
-  ),
-  user: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21a8 8 0 0 1 16 0" />
-    </>
-  ),
-  box: (
-    <>
-      <path d="m12 3 9 5-9 5-9-5 9-5Z" />
-      <path d="m3 8 9 5 9-5M3 8v9l9 5 9-5V8M12 13v9" />
-    </>
-  ),
-  plus: (
-    <>
-      <path d="M12 5v14M5 12h14" />
-    </>
-  ),
-  inventory: (
-    <>
-      <path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4" />
-    </>
-  ),
-  cart: (
-    <>
-      <path d="M3 4h2l2.2 11h11.3l2-8H6" />
-      <circle cx="9" cy="19" r="1.5" />
-      <circle cx="17" cy="19" r="1.5" />
-    </>
-  ),
-  chart: (
-    <>
-      <path d="M4 19V5M4 19h17" />
-      <path d="m7 15 4-4 3 2 6-7" />
-    </>
-  ),
-  star: (
-    <>
-      <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z" />
-    </>
-  ),
-  delivery: (
-    <>
-      <path d="M3 6h11v11H3zM14 10h4l3 3v4h-7" />
-      <circle cx="7.5" cy="18" r="2" />
-      <circle cx="17.5" cy="18" r="2" />
-    </>
-  ),
-  spark: (
-    <>
-      <path d="m12 3 1.8 6.2L20 11l-6.2 1.8L12 19l-1.8-6.2L4 11l6.2-1.8L12 3Z" />
-      <path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z" />
-    </>
-  ),
+interface DashboardSnapshot {
+  analytics: DashboardData | null;
+  orders: ApiOrder[];
+  products: ApiProduct[];
+  categories: ApiCategory[];
+  shops: ApiShop[];
+  customers: ApiUser[];
+  managers: ApiUser[];
+  payments: ApiPayment[];
+  addresses: ApiAddress[];
+}
+
+const EMPTY_SNAPSHOT: DashboardSnapshot = {
+  analytics: null,
+  orders: [],
+  products: [],
+  categories: [],
+  shops: [],
+  customers: [],
+  managers: [],
+  payments: [],
+  addresses: [],
 };
 
-function Icon({
-  name,
-  className = "h-5 w-5",
-}: {
-  name: string;
-  className?: string;
-}) {
-  return (
-    <svg
-      aria-hidden="true"
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {ICONS[name] ?? ICONS.grid}
-    </svg>
-  );
+const NEXT_ORDER_STATUS: Partial<Record<ApiOrder["status"], ApiOrder["status"]>> = {
+  pending: "confirmed",
+  confirmed: "processing",
+  processing: "ready_for_delivery",
+  ready_for_delivery: "out_for_delivery",
+  out_for_delivery: "delivered",
+};
+
+const ICON_MARKS: Record<string, string> = {
+  grid: "G",
+  users: "U",
+  "store-users": "M",
+  store: "S",
+  category: "C",
+  receipt: "R",
+  user: "P",
+  box: "B",
+  plus: "+",
+  inventory: "I",
+  cart: "C",
+};
+
+function displayStatus(value: string): string {
+  return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function StatusPill({ status }: { status: string }) {
-  const tone =
-    /review|pending|low stock|preparing/i.test(status)
-      ? "bg-warning-soft text-warning"
-      : /refunded|cancelled/i.test(status)
-        ? "bg-danger-soft text-danger"
-        : /delivered|paid|open|active|verified|published|in stock|ready/i.test(
-              status,
-            )
-          ? "bg-success-soft text-success"
-          : "bg-surface-muted text-ink-muted";
-
-  return (
-    <span
-      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}
-    >
-      <span aria-hidden="true" className="mr-1.5">
-        •
-      </span>
-      {status}
-    </span>
-  );
+function makeRecord(
+  id: string,
+  name: string,
+  subtitle: string,
+  detail: string,
+  status: string,
+  value: string,
+  actionLabel?: string,
+): DashboardRecord {
+  return { id, name, subtitle, detail, status: displayStatus(status), value, actionLabel };
 }
 
-function DashboardTable({
-  rows,
-  section,
-  role,
-  onAction,
-}: {
-  rows: DashboardRecord[];
-  section: string;
-  role: DashboardRole;
-  onAction: (message: string) => void;
-}) {
-  const columns = role === "admin" && section === "Manage transactions"
-    ? ["Transaction", "Date", "Status", "Amount", ""]
-    : role === "store-manager" && section === "Inventory"
-      ? ["Product", "Category", "Stock", "Status", ""]
-      : role === "store-manager" && section === "Manage Orders"
-        ? ["Order", "Details", "Status", "Total", ""]
-        : role === "customer"
-          ? ["Shop", "Placed", "Status", "Total", ""]
-          : ["Name", "Details", "Status", "Summary", ""];
+function recordsForSection(
+  role: DashboardRole,
+  section: string,
+  data: DashboardSnapshot,
+  shopId: string | null,
+): DashboardRecord[] {
+  if (role === "admin") {
+    if (section === "Manage customers") {
+      return data.customers.map((customer) =>
+        makeRecord(
+          customer.id,
+          customer.name,
+          customer.email,
+          "Customer account",
+          customer.accountStatus,
+          customer.id.slice(-6),
+        ),
+      );
+    }
+    if (section === "Manage store managers") {
+      return data.managers.map((manager) =>
+        makeRecord(
+          manager.id,
+          manager.name,
+          manager.email,
+          "Store manager application",
+          manager.accountStatus,
+          manager.id.slice(-6),
+          manager.accountStatus === "pending_verification" ? "Approve" : undefined,
+        ),
+      );
+    }
+    if (section === "Manage shops") {
+      return data.shops.map((shop) =>
+        makeRecord(
+          shop.id,
+          shop.name,
+          [shop.area, shop.city ?? shop.locality].filter(Boolean).join(", "),
+          shop.address,
+          shop.availability,
+          shop.minimumOrder === undefined ? "No minimum" : `Minimum ${formatCurrency(Math.round(shop.minimumOrder * 100))}`,
+          "Toggle availability",
+        ),
+      );
+    }
+    if (section === "Manage categories") {
+      return data.categories.map((category) =>
+        makeRecord(
+          category.id,
+          category.name,
+          category.slug,
+          category.description ?? "Marketplace category",
+          "Active",
+          `${category.productCount ?? 0} products`,
+          "Deactivate",
+        ),
+      );
+    }
+    if (section === "Manage transactions") {
+      return data.payments.map((payment) =>
+        makeRecord(
+          payment.id,
+          payment.transactionId ?? payment.id,
+          `Order ${payment.orderId}`,
+          payment.method,
+          payment.status,
+          formatCurrency(Math.round(payment.amount * 100)),
+        ),
+      );
+    }
+  }
 
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[650px] border-collapse text-left">
-        <caption className="sr-only">{section} sample data</caption>
-        <thead>
-          <tr className="border-b border-border bg-surface-muted/45">
-            {columns.map((column, index) => (
-              <th
-                key={`${column}-${index}`}
-                scope="col"
-                className="px-5 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-subtle"
-              >
-                {column || <span className="sr-only">Actions</span>}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border/70">
-          {rows.map((row) => (
-            <tr key={row.id} className="transition-colors hover:bg-canvas/65">
-              <th scope="row" className="px-5 py-4 font-medium">
-                <span className="block text-sm font-semibold text-ink">
-                  {row.name}
-                </span>
-                <span className="mt-1 block text-xs text-ink-subtle">
-                  {row.subtitle}
-                </span>
-              </th>
-              <td className="px-5 py-4 text-sm text-ink-muted">
-                <span className="block">{row.detail}</span>
-                <span className="mt-1 block text-xs text-ink-subtle">
-                  {row.id}
-                </span>
-              </td>
-              <td className="px-5 py-4">
-                <StatusPill status={row.status} />
-              </td>
-              <td className="px-5 py-4 text-sm font-semibold text-ink">
-                {row.value}
-              </td>
-              <td className="px-5 py-4 text-right">
-                <button
-                  type="button"
-                  aria-label={`View ${row.name}`}
-                  onClick={() =>
-                    onAction(`${row.name} is sample dashboard information.`)
-                  }
-                  className="inline-grid h-9 w-9 place-items-center rounded-lg text-ink-subtle transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span aria-hidden="true" className="text-lg leading-none">
-                    ···
-                  </span>
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+  if (role === "store-manager") {
+    if (section === "Manage Products" || section === "Inventory") {
+      return data.products.map((product) =>
+        makeRecord(
+          product.id,
+          product.name,
+          product.category.name,
+          product.unit,
+          !product.isAvailable ? "Unavailable" : product.stockQuantity <= 5 ? "Low stock" : "In stock",
+          `${product.stockQuantity} units · ${formatCurrency(Math.round((product.discountedPrice ?? product.price) * 100))}`,
+          section === "Inventory" ? "Add one unit" : "Deactivate",
+        ),
+      );
+    }
+    if (section === "Manage Orders") {
+      return data.orders
+        .filter((order) => !shopId || order.shopId === shopId)
+        .map((order) =>
+          makeRecord(
+            order.id,
+            order.orderNumber,
+            order.deliveryAddress.recipientName,
+            `${order.items.length} items · ${order.deliveryAddress.locality}`,
+            order.status,
+            formatCurrency(Math.round(order.total * 100)),
+            NEXT_ORDER_STATUS[order.status] ? "Advance status" : undefined,
+          ),
+        );
+    }
+  }
 
-function SkeletonRows() {
-  return (
-    <div aria-label="Refreshing sample data" className="animate-pulse p-5">
-      {Array.from({ length: 4 }, (_, index) => (
-        <div
-          key={index}
-          className="flex items-center gap-4 border-b border-border/70 py-5 last:border-0"
-        >
-          <div className="h-10 w-10 shrink-0 rounded-full bg-surface-muted" />
-          <div className="flex-1 space-y-2">
-            <div className="h-3 w-36 rounded bg-surface-muted" />
-            <div className="h-3 w-24 rounded bg-surface-muted" />
-          </div>
-          <div className="hidden h-6 w-20 rounded-full bg-surface-muted sm:block" />
-          <div className="h-3 w-16 rounded bg-surface-muted" />
-        </div>
-      ))}
-    </div>
-  );
+  if (role === "customer" && section === "My Orders") {
+    return data.orders.map((order) =>
+      makeRecord(
+        order.id,
+        order.orderNumber,
+        order.deliveryAddress.streetAddress,
+        `${order.items.length} items · ${order.deliveryAddress.locality}`,
+        order.status,
+        formatCurrency(Math.round(order.total * 100)),
+        order.status === "pending" ? "Cancel order" : undefined,
+      ),
+    );
+  }
+  return [];
 }
 
 export function DashboardView() {
-  const { user } = useAuth();
-  const [role, setRole] = useState<DashboardRole>(
-    user?.role === "store-manager" ? "store-manager" : "customer",
-  );
+  const { user, isLoading: authLoading, logout, updateProfile } = useAuth();
+  const { items: cartItems, itemCount } = useCart();
   const [section, setSection] = useState("Overview");
   const [search, setSearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [toast, setToast] = useState<ToastMessage | null>(null);
-  const [productName, setProductName] = useState("");
-  const [productCategory, setProductCategory] = useState("");
-  const [productPrice, setProductPrice] = useState("");
-  const [productStock, setProductStock] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [toast, setToast] = useState("");
+  const [reloadId, setReloadId] = useState(0);
+  const [data, setData] = useState<DashboardSnapshot>(EMPTY_SNAPSHOT);
+  const [shop, setShop] = useState<ApiShop | null>(null);
+  const [productForm, setProductForm] = useState({
+    name: "",
+    categoryId: "",
+    description: "",
+    price: "",
+    unit: "",
+    stock: "",
+    image: "",
+  });
+  const [categoryForm, setCategoryForm] = useState({ name: "", slug: "", description: "" });
+  const [profileForm, setProfileForm] = useState({ name: user?.name ?? "", email: user?.email ?? "" });
+  const [shopForm, setShopForm] = useState({
+    name: "",
+    address: "",
+    city: "",
+    area: "",
+    locality: "",
+    latitude: "",
+    longitude: "",
+    managerId: "",
+  });
   const [formError, setFormError] = useState("");
-  const [extraProducts, setExtraProducts] = useState<DashboardRecord[]>([]);
-  const roleData = DASHBOARD_ROLES.find((item) => item.id === role)!;
-  const nav = DASHBOARD_NAV[role];
-  const stats = DASHBOARD_STATS[role];
-  const activeSection = nav.some((item) => item.label === section)
-    ? section
-    : "Overview";
+
+  const role: DashboardRole | null =
+    user?.role === "admin"
+      ? "admin"
+      : user?.role === "store-manager"
+        ? "store-manager"
+        : user?.role === "customer"
+          ? "customer"
+          : null;
+  const nav = role ? DASHBOARD_NAV[role] : [];
+  const activeSection = nav.some((item) => item.label === section) ? section : "Overview";
+
+  const loadData = useCallback(async () => {
+    if (!user || !role) return;
+    setLoading(true);
+    setLoadError("");
+    try {
+      if (role === "customer") {
+        const [analytics, orderPage, addresses] = await Promise.all([
+          analyticsApi.customer(),
+          orderApi.customerOrders(1, 100),
+          addressApi.list(),
+        ]);
+        setData({ ...EMPTY_SNAPSHOT, analytics, orders: orderPage.orders, addresses });
+        setShop(null);
+      } else if (role === "store-manager") {
+        const shops = await shopApi.mine();
+        const managedShop = shops[0] ?? null;
+        setShop(managedShop);
+        if (!managedShop) {
+          setData({ ...EMPTY_SNAPSHOT, shops });
+        } else {
+          const [analytics, orderPage, productPage, categories] = await Promise.all([
+            analyticsApi.shop(managedShop.id),
+            orderApi.shopOrders(managedShop.id, 1, 100),
+            productApi.managed(managedShop.id, 1, 100),
+            categoryApi.list(managedShop.id),
+          ]);
+          setData({
+            ...EMPTY_SNAPSHOT,
+            analytics,
+            orders: orderPage.orders,
+            products: productPage.products,
+            categories,
+            shops,
+          });
+        }
+      } else {
+        const [analytics, customers, managers, shops, categories, payments] = await Promise.all([
+          analyticsApi.admin(),
+          authApi.customers(),
+          authApi.managers(),
+          shopApi.adminList(),
+          categoryApi.list(),
+          paymentApi.adminHistory(1, 100),
+        ]);
+        setData({
+          ...EMPTY_SNAPSHOT,
+          analytics,
+          customers,
+          managers,
+          shops,
+          categories,
+          payments: payments.payments,
+        });
+        setShop(null);
+      }
+    } catch (cause) {
+      setLoadError(cause instanceof Error ? cause.message : "Dashboard data could not be loaded.");
+      setData(EMPTY_SNAPSHOT);
+    } finally {
+      setLoading(false);
+    }
+  }, [role, user]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (user && role) void loadData();
+    else setLoading(false);
+  }, [authLoading, user, role, loadData, reloadId]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(""), 3500);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  useEffect(() => {
+    setProfileForm({ name: user?.name ?? "", email: user?.email ?? "" });
+  }, [user?.name, user?.email]);
+
   const records = useMemo(() => {
-    const base = getDashboardRecords(role, activeSection);
-    const combined =
-      role === "store-manager" && activeSection === "Manage Products"
-        ? [...extraProducts, ...base]
-        : base;
+    if (!role) return [];
+    const result = recordsForSection(role, activeSection, data, shop?.id ?? null);
     const query = search.trim().toLowerCase();
     return query
-      ? combined.filter((record) =>
-          [
-            record.id,
-            record.name,
-            record.subtitle,
-            record.detail,
-            record.status,
-          ]
+      ? result.filter((record) =>
+          [record.id, record.name, record.subtitle, record.detail, record.status]
             .join(" ")
             .toLowerCase()
             .includes(query),
         )
-      : combined;
-  }, [activeSection, extraProducts, role, search]);
+      : result;
+  }, [role, activeSection, data, shop?.id, search]);
 
-  useEffect(() => {
-    if (!toast) return;
-    const timeout = window.setTimeout(() => setToast(null), 3600);
-    return () => window.clearTimeout(timeout);
-  }, [toast]);
+  const stats = useMemo(() => {
+    const summary = data.analytics?.summary;
+    if (!role || !summary) return [];
+    if (role === "admin") {
+      return [
+        { label: "Orders", value: summary.orderCount.toLocaleString(), icon: "receipt" },
+        { label: "Active shops", value: data.shops.filter((item) => item.availability === "open").length.toLocaleString(), icon: "store" },
+        { label: "Customers", value: data.customers.length.toLocaleString(), icon: "users" },
+        { label: "Order value", value: formatCurrency(Math.round(summary.orderValue * 100)), icon: "chart" },
+      ];
+    }
+    if (role === "store-manager") {
+      return [
+        { label: "Orders", value: summary.orderCount.toLocaleString(), icon: "receipt" },
+        { label: "Products", value: data.products.length.toLocaleString(), icon: "box" },
+        { label: "Low-stock products", value: (summary.lowStockProductCount ?? 0).toLocaleString(), icon: "inventory" },
+        { label: "Delivered sales", value: formatCurrency(Math.round(summary.deliveredOrderValue * 100)), icon: "chart" },
+      ];
+    }
+    return [
+      { label: "Orders placed", value: summary.orderCount.toLocaleString(), icon: "receipt" },
+      { label: "In progress", value: data.orders.filter((order) => !["delivered", "cancelled"].includes(order.status)).length.toLocaleString(), icon: "delivery" },
+      { label: "Saved addresses", value: data.addresses.length.toLocaleString(), icon: "store" },
+      { label: "Delivered total", value: formatCurrency(Math.round(summary.deliveredOrderValue * 100)), icon: "chart" },
+    ];
+  }, [role, data]);
 
-  function showToast(message: string, kind: ToastMessage["kind"] = "info") {
-    setToast({ id: Date.now(), message, kind });
+  async function handleRecordAction(record: DashboardRecord) {
+    if (!role) return;
+    try {
+      if (role === "admin" && activeSection === "Manage store managers") {
+        await authApi.approveManager(record.id);
+        setToast(`${record.name} was approved as a store manager.`);
+      } else if (role === "admin" && activeSection === "Manage shops") {
+        const currentShop = data.shops.find((item) => item.id === record.id);
+        if (!currentShop) return;
+        const availability = currentShop.availability === "open" ? "closed" : "open";
+        await shopApi.updateAvailability(currentShop.id, availability);
+        setToast(`${currentShop.name} availability updated.`);
+      } else if (role === "admin" && activeSection === "Manage categories") {
+        await categoryApi.deactivate(record.id);
+        setToast(`${record.name} was deactivated.`);
+      } else if (role === "store-manager" && activeSection === "Manage Orders") {
+        const order = data.orders.find((item) => item.id === record.id);
+        const nextStatus = order ? NEXT_ORDER_STATUS[order.status] : undefined;
+        if (!nextStatus) return;
+        await orderApi.updateStatus(record.id, nextStatus);
+        setToast(`${record.name} updated to ${displayStatus(nextStatus)}.`);
+      } else if (role === "store-manager" && activeSection === "Inventory") {
+        const product = data.products.find((item) => item.id === record.id);
+        if (!product) return;
+        await productApi.updateStock(product.id, product.stockQuantity + 1);
+        setToast(`${product.name} inventory increased by one.`);
+      } else if (role === "store-manager" && activeSection === "Manage Products") {
+        await productApi.deactivate(record.id);
+        setToast(`${record.name} was removed from the catalogue.`);
+      } else if (role === "customer" && activeSection === "My Orders") {
+        await orderApi.cancel(record.id);
+        setToast(`${record.name} was cancelled.`);
+      }
+      setReloadId((current) => current + 1);
+    } catch (cause) {
+      setToast(cause instanceof Error ? cause.message : "The requested action failed.");
+    }
   }
 
-  function chooseRole(nextRole: DashboardRole) {
-    setRole(nextRole);
-    setSection("Overview");
-    setSearch("");
-    setMenuOpen(false);
+  async function handleAddProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError("");
+    if (!shop) {
+      setFormError("No shop is assigned to this manager account.");
+      return;
+    }
+    const price = Number(productForm.price);
+    const stock = Number(productForm.stock);
+    if (!productForm.name.trim() || !productForm.categoryId || !productForm.unit.trim() || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+      setFormError("Enter a product name, category, unit, positive price, and whole-number stock.");
+      return;
+    }
+    try {
+      await productApi.create(shop.id, {
+        categoryId: productForm.categoryId,
+        name: productForm.name.trim(),
+        description: productForm.description.trim() || undefined,
+        price,
+        unit: productForm.unit.trim(),
+        stockQuantity: stock,
+        image: productForm.image.trim() || undefined,
+      });
+      setProductForm({ name: "", categoryId: "", description: "", price: "", unit: "", stock: "", image: "" });
+      setToast("Product added to your shop catalogue.");
+      setSection("Manage Products");
+      setReloadId((current) => current + 1);
+    } catch (cause) {
+      setFormError(cause instanceof Error ? cause.message : "Product could not be saved.");
+    }
+  }
+
+  async function handleCreateCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError("");
+    const slug = categoryForm.slug.trim() || categoryForm.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    try {
+      await categoryApi.create({
+        name: categoryForm.name.trim(),
+        slug,
+        description: categoryForm.description.trim() || undefined,
+      });
+      setCategoryForm({ name: "", slug: "", description: "" });
+      setToast("Category created.");
+      setReloadId((current) => current + 1);
+    } catch (cause) {
+      setFormError(cause instanceof Error ? cause.message : "Category could not be created.");
+    }
+  }
+
+  async function handleCreateShop(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError("");
+    const latitude = Number(shopForm.latitude);
+    const longitude = Number(shopForm.longitude);
+    if (!shopForm.name.trim() || !shopForm.address.trim() || !shopForm.locality.trim() || !Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      setFormError("Provide the shop name, address, locality, and valid GPS coordinates.");
+      return;
+    }
+    try {
+      await shopApi.create({
+        name: shopForm.name.trim(),
+        address: shopForm.address.trim(),
+        locality: shopForm.locality.trim(),
+        localityType: "city",
+        ...(shopForm.city.trim() ? { city: shopForm.city.trim() } : {}),
+        ...(shopForm.area.trim() ? { area: shopForm.area.trim() } : {}),
+        location: { type: "Point", coordinates: [longitude, latitude] },
+        openingHours: [],
+        estimatedPreparationMinutes: 20,
+        ...(role === "admin" && shopForm.managerId ? { managerId: shopForm.managerId } : {}),
+      });
+      setShopForm({ name: "", address: "", city: "", area: "", locality: "", latitude: "", longitude: "", managerId: "" });
+      setToast("Shop registered. Its availability starts closed until a manager opens it.");
+      setReloadId((current) => current + 1);
+    } catch (cause) {
+      setFormError(cause instanceof Error ? cause.message : "Shop could not be registered.");
+    }
+  }
+
+  async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const result = await updateProfile({ name: profileForm.name.trim(), email: profileForm.email.trim() });
+    setToast(result.message);
   }
 
   function chooseSection(nextSection: string) {
     setSection(nextSection);
     setSearch("");
+    setFormError("");
     setMenuOpen(false);
   }
 
-  function refreshSampleData() {
-    setLoading(true);
-    window.setTimeout(() => {
-      setLoading(false);
-      showToast("Sample dashboard data refreshed.", "success");
-    }, 650);
+  if (authLoading || loading && !user) {
+    return <div role="status" className="grid min-h-screen place-items-center bg-canvas text-sm text-ink-muted">Loading QuickBasket account...</div>;
   }
 
-  function addProduct(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = productName.trim();
-    const price = Number(productPrice);
-    const stock = Number(productStock);
-
-    if (
-      name.length < 2 ||
-      !productCategory ||
-      !productPrice ||
-      !Number.isFinite(price) ||
-      price <= 0
-    ) {
-      setFormError("Enter a product name, category, and price greater than zero.");
-      return;
-    }
-    if (!productStock || !Number.isInteger(stock) || stock < 0) {
-      setFormError("Stock must be a whole number of zero or more.");
-      return;
-    }
-
-    setExtraProducts((current) => [
-      {
-        id: `PR-${Date.now().toString().slice(-4)}`,
-        name,
-        subtitle: productCategory,
-        detail: `${stock} units`,
-        status: "Draft",
-        value: formatCurrency(Math.round(price * 100)),
-      },
-      ...current,
-    ]);
-    setProductName("");
-    setProductCategory("");
-    setProductPrice("");
-    setProductStock("");
-    setFormError("");
-    showToast(`${name} was added to the sample product list.`, "success");
+  if (!user || !role) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-canvas px-4 text-ink">
+        <section className="w-full max-w-md rounded-2xl border border-border bg-surface p-7 text-center shadow-xs">
+          <h1 className="font-display text-2xl font-bold">Sign in to your dashboard</h1>
+          <p className="mt-2 text-sm text-ink-muted">Dashboard information is loaded from your authenticated QuickBasket account.</p>
+          <Link href="/login" className="mt-5 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas">Sign in</Link>
+        </section>
+      </main>
+    );
   }
 
-  const greetingName = user?.name.split(" ")[0] || "Nusrat";
-  const tableSection =
-    activeSection !== "Overview" &&
-    activeSection !== "Profile" &&
-    activeSection !== "My Shop" &&
-    activeSection !== "Add Product" &&
-    activeSection !== "Cart";
+  const roleLabel = DASHBOARD_ROLE_LABELS[role];
+  const tableSection = !["Overview", "Profile", "My Shop", "Add Product", "Cart"].includes(activeSection);
+  const overviewRecords = recordsForSection(
+    role,
+    role === "customer" ? "My Orders" : role === "store-manager" ? "Manage Orders" : "Manage transactions",
+    data,
+    shop?.id ?? null,
+  ).slice(0, 5).map((record) => ({ ...record, actionLabel: undefined }));
 
   return (
     <div className="min-h-screen overflow-x-clip bg-canvas text-ink">
@@ -406,45 +552,14 @@ export function DashboardView() {
         <aside className="hidden w-[260px] shrink-0 flex-col border-r border-border bg-surface lg:flex">
           <BrandMark />
           <div className="mx-4 mt-7 rounded-2xl bg-primary-soft/65 p-3.5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary-ink">
-              Workspace preview
-            </p>
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-ink">{roleData.label}</span>
-              <span className="rounded-full bg-surface px-2 py-1 text-[10px] font-semibold text-primary-ink">
-                DEMO
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-ink-muted">{roleData.description}</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary-ink">QuickBasket workspace</p>
+            <p className="mt-2 text-sm font-bold text-ink">{roleLabel}</p>
+            <p className="mt-1 truncate text-xs text-ink-muted">{user.email}</p>
           </div>
-
-          <nav aria-label={`${roleData.label} dashboard`} className="mt-7 flex-1 px-3">
-            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">
-              Menu
-            </p>
-            <ul className="space-y-1">
-              {nav.map((item) => (
-                <NavButton
-                  key={item.label}
-                  item={item}
-                  active={activeSection === item.label}
-                  onClick={() => chooseSection(item.label)}
-                />
-              ))}
-            </ul>
-          </nav>
-
+          <DashboardNavigation role={role} section={activeSection} onChoose={chooseSection} />
           <div className="m-4 rounded-2xl border border-border bg-canvas p-4">
             <p className="text-xs font-semibold text-ink">Need a hand?</p>
-            <p className="mt-1 text-xs leading-5 text-ink-muted">
-              Your dashboard preview is ready to explore.
-            </p>
-            <Link
-              href="/"
-              className="mt-3 inline-flex text-xs font-bold text-primary-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Visit storefront <span aria-hidden="true" className="ml-1">↗</span>
-            </Link>
+            <Link href="/" className="mt-2 inline-flex text-xs font-bold text-primary-ink hover:underline">Visit storefront ↗</Link>
           </div>
         </aside>
 
@@ -459,328 +574,173 @@ export function DashboardView() {
                   onClick={() => setMenuOpen((open) => !open)}
                   className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border text-ink-muted hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
                 >
-                  <span aria-hidden="true" className="text-xl">{menuOpen ? "×" : "☰"}</span>
+                  {menuOpen ? "×" : "☰"}
                 </button>
                 <div className="min-w-0">
                   <p className="truncate text-xs text-ink-subtle">QuickBasket workspace</p>
-                  <p className="truncate text-sm font-bold text-ink sm:text-base">
-                    {activeSection}
-                  </p>
+                  <p className="truncate text-sm font-bold sm:text-base">{activeSection}</p>
                 </div>
               </div>
-
-              <div
-                role="group"
-                aria-label="Preview dashboard role"
-                className="hidden rounded-xl bg-canvas p-1 lg:flex"
-              >
-                {DASHBOARD_ROLES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={role === item.id}
-                    onClick={() => chooseRole(item.id)}
-                    className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-3 ${
-                      role === item.id
-                        ? "bg-surface text-primary-ink shadow-xs"
-                        : "text-ink-subtle hover:text-ink"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-
               <div className="flex items-center gap-2 sm:gap-3">
-                <ThemeToggle />
-                <label className="hidden h-10 w-48 items-center gap-2 rounded-xl border border-border bg-canvas px-3 xl:flex">
-                  <Icon name="grid" className="h-4 w-4 text-ink-subtle" />
-                  <span className="sr-only">Search dashboard data</span>
-                  <input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search anything..."
-                    className="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none placeholder:text-ink-subtle"
-                  />
-                  <kbd className="rounded border border-border bg-surface px-1 text-[10px] text-ink-subtle">
-                    /
-                  </kbd>
+                <label className="hidden h-10 w-52 items-center rounded-xl border border-border bg-canvas px-3 xl:flex">
+                  <span className="sr-only">Search this dashboard</span>
+                  <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search records..." className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-ink-subtle" />
                 </label>
-                <button
-                  type="button"
-                  aria-label="Show dashboard notifications"
-                  onClick={() => showToast("You’re all caught up in this demo.", "info")}
-                  className="relative grid h-10 w-10 place-items-center rounded-xl border border-border text-ink-muted transition-colors hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Icon name="spark" className="h-[18px] w-[18px]" />
-                  <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent" />
-                </button>
-                <div className="hidden h-9 w-px bg-border sm:block" />
+                <ThemeToggle />
                 <div className="hidden text-right sm:block">
-                  <p className="text-xs font-bold text-ink">
-                    {user?.name || "Nusrat Jahan"}
-                  </p>
-                  <p className="mt-0.5 text-[10px] capitalize text-ink-subtle">
-                    {roleData.label}
-                  </p>
+                  <p className="text-xs font-bold">{user.name}</p>
+                  <p className="mt-0.5 text-[10px] text-ink-subtle">{roleLabel}</p>
                 </div>
-                <div
-                  aria-hidden="true"
-                  className="grid h-10 w-10 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary-ink"
-                >
-                  {(user?.name || "AM")
-                    .split(" ")
-                    .map((part) => part[0])
-                    .join("")
-                    .slice(0, 2)}
-                </div>
-              </div>
-            </div>
-            <div className="border-t border-border/70 px-4 py-2.5 lg:hidden">
-              <div
-                role="group"
-                aria-label="Preview dashboard role"
-                className="mx-auto flex max-w-md rounded-xl bg-canvas p-1"
-              >
-                {DASHBOARD_ROLES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={role === item.id}
-                    onClick={() => chooseRole(item.id)}
-                    className={`min-w-0 flex-1 rounded-lg px-2 py-2 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      role === item.id
-                        ? "bg-surface text-primary-ink shadow-xs"
-                        : "text-ink-subtle hover:text-ink"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                <button type="button" onClick={() => void logout().catch((cause: unknown) => setToast(cause instanceof Error ? cause.message : "Sign-out failed."))} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas">Sign out</button>
               </div>
             </div>
           </header>
 
           {menuOpen && (
-            <div className="fixed inset-0 z-20 bg-ink/25 pt-[126px] lg:hidden">
-              <nav
-                aria-label={`${roleData.label} mobile dashboard`}
-                className="max-h-[calc(100vh-126px)] overflow-y-auto border-b border-border bg-surface px-3 pb-4 shadow-elevated"
-              >
-                {nav.map((item) => (
-                  <NavButton
-                    key={item.label}
-                    item={item}
-                    active={activeSection === item.label}
-                    onClick={() => chooseSection(item.label)}
-                  />
-                ))}
-                <Link
-                  href="/"
-                  className="mt-3 flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Visit storefront
-                </Link>
+            <div className="fixed inset-0 z-20 bg-ink/25 pt-[72px] lg:hidden">
+              <nav aria-label={`${roleLabel} mobile dashboard`} className="max-h-[calc(100vh-72px)] overflow-y-auto border-b border-border bg-surface px-3 pb-4 shadow-elevated">
+                <DashboardNavigation role={role} section={activeSection} onChoose={chooseSection} />
+                <Link href="/" className="mt-2 flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-primary-ink">Visit storefront</Link>
               </nav>
             </div>
           )}
 
           <main className="mx-auto w-full max-w-[1500px] flex-1 px-4 pb-28 pt-6 sm:px-7 sm:pt-8 lg:px-9 lg:pb-10">
-            <div className="mb-6 flex flex-col gap-5 xl:mb-8 xl:flex-row xl:items-end xl:justify-between">
+            <div className="mb-6 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
               <div>
-                <p className="text-xs font-semibold text-ink-subtle">
-                  Your neighborhood marketplace
-                </p>
-                <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                  {activeSection === "Overview"
-                    ? `Good morning, ${greetingName}`
-                    : activeSection}
+                <p className="text-xs font-semibold text-ink-subtle">Your neighborhood marketplace</p>
+                <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight sm:text-3xl">
+                  {activeSection === "Overview" ? `Welcome, ${user.name.split(" ")[0]}` : activeSection}
                 </h1>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-muted">
                   {activeSection === "Overview"
-                    ? overviewDescription(role)
-                    : sectionDescription(activeSection, role)}
+                    ? "Current account, order and shop information from QuickBasket."
+                    : `Manage ${activeSection.toLowerCase()} using data from the QuickBasket API.`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <label className="relative min-w-[150px] flex-1 xl:hidden">
                   <span className="sr-only">Search dashboard data</span>
-                  <input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search this view"
-                    className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm text-ink outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-ring/20"
-                  />
+                  <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search this view" className="h-10 w-full rounded-xl border border-border bg-surface px-3 text-sm outline-none placeholder:text-ink-subtle focus:border-primary focus:ring-2 focus:ring-ring/20" />
                 </label>
-                <button
-                  type="button"
-                  onClick={refreshSampleData}
-                  disabled={loading}
-                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-                >
-                  <span aria-hidden="true" className={loading ? "animate-spin" : ""}>
-                    ↻
-                  </span>
-                  <span className="hidden sm:inline">{loading ? "Refreshing" : "Refresh"}</span>
+                <button type="button" onClick={() => setReloadId((current) => current + 1)} disabled={loading} className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-surface px-3.5 text-sm font-semibold text-ink-muted hover:bg-surface-muted disabled:opacity-60">
+                  <span aria-hidden="true" className={loading ? "animate-spin" : ""}>↻</span>
+                  {loading ? "Loading" : "Refresh"}
                 </button>
                 {role === "store-manager" && activeSection === "Manage Products" && (
-                  <button
-                    type="button"
-                    onClick={() => chooseSection("Add Product")}
-                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-canvas transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                  >
-                    <Icon name="plus" className="h-4 w-4" />
-                    Add product
+                  <button type="button" onClick={() => chooseSection("Add Product")} className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-canvas hover:bg-primary-hover">
+                    <span aria-hidden="true">+</span> Add product
                   </button>
                 )}
               </div>
             </div>
 
-            <div
-              role="note"
-              className="mb-6 flex items-start gap-3 rounded-2xl border border-border bg-surface-muted px-4 py-3.5 text-sm text-ink-muted"
-            >
-              <span aria-hidden="true" className="mt-px font-bold">i</span>
-              <p>
-                <span className="font-bold">Demo dashboard.</span> All names,
-                metrics, orders, and activity shown here are mock UI data, not
-                live backend information.
-              </p>
-            </div>
+            {loadError && (
+              <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
+                <span>Dashboard API error: {loadError}</span>
+                <button type="button" onClick={() => setReloadId((current) => current + 1)} className="font-semibold underline">Retry</button>
+              </div>
+            )}
 
-            {activeSection === "Overview" && (
+            {loading ? (
+              <DashboardSkeleton />
+            ) : activeSection === "Overview" ? (
               <Overview
                 role={role}
                 stats={stats}
+                recentRecords={overviewRecords}
                 onNavigate={chooseSection}
-                onAction={showToast}
+                onAction={handleRecordAction}
               />
-            )}
-
-            {tableSection && (
+            ) : tableSection ? (
               <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-                <div className="flex flex-col gap-3 border-b border-border px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+                {role === "admin" && activeSection === "Manage categories" && (
+                  <form onSubmit={handleCreateCategory} className="grid gap-3 border-b border-border p-5 sm:grid-cols-4">
+                    <input aria-label="Category name" value={categoryForm.name} onChange={(event) => setCategoryForm((current) => ({ ...current, name: event.target.value }))} placeholder="Category name" required className="h-10 rounded-lg border border-border bg-canvas px-3 text-sm" />
+                    <input aria-label="Category slug" value={categoryForm.slug} onChange={(event) => setCategoryForm((current) => ({ ...current, slug: event.target.value }))} placeholder="Slug (optional)" className="h-10 rounded-lg border border-border bg-canvas px-3 text-sm" />
+                    <input aria-label="Category description" value={categoryForm.description} onChange={(event) => setCategoryForm((current) => ({ ...current, description: event.target.value }))} placeholder="Description" className="h-10 rounded-lg border border-border bg-canvas px-3 text-sm" />
+                    <button className="h-10 rounded-lg bg-primary px-3 text-sm font-semibold text-canvas">Add category</button>
+                  </form>
+                )}
+                {role === "admin" && activeSection === "Manage shops" && (
+                  <ShopRegistrationForm form={shopForm} setForm={setShopForm} managers={data.managers.filter((manager) => manager.accountStatus === "active")} error={formError} onSubmit={handleCreateShop} />
+                )}
+                <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-5">
                   <div>
-                    <h2 className="font-display text-base font-bold text-ink">
-                      {activeSection}
-                    </h2>
-                    <p className="mt-1 text-xs text-ink-subtle">
-                      {records.length} sample {records.length === 1 ? "record" : "records"}
-                    </p>
+                    <h2 className="font-display text-base font-bold">{activeSection}</h2>
+                    <p className="mt-1 text-xs text-ink-subtle">{records.length} live {records.length === 1 ? "record" : "records"}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => showToast("Filters are not connected in this demo.")}
-                    className="inline-flex h-9 w-fit items-center gap-2 rounded-lg border border-border px-3 text-xs font-semibold text-ink-muted hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <span aria-hidden="true">☷</span> Filters
-                  </button>
                 </div>
-                {loading ? (
-                  <SkeletonRows />
-                ) : records.length > 0 ? (
-                  <DashboardTable
-                    rows={records}
-                    section={activeSection}
-                    role={role}
-                    onAction={showToast}
-                  />
+                {formError && (activeSection === "Manage categories" || activeSection === "Manage shops") && <p role="alert" className="px-5 py-2 text-sm text-danger">{formError}</p>}
+                {records.length > 0 ? (
+                  <DashboardTable rows={records} onAction={(record) => void handleRecordAction(record)} />
                 ) : (
                   <EmptyState
                     title={search ? "No matching records" : "Nothing here yet"}
-                    description={
-                      search
-                        ? "Try a different search term to find sample dashboard data."
-                        : "There are no sample records in this view yet."
-                    }
+                    description={search ? "Try another search term." : "No live records are available for this view."}
                     onClear={search ? () => setSearch("") : undefined}
                   />
                 )}
               </section>
-            )}
-
-            {activeSection === "Add Product" && role === "store-manager" && (
+            ) : activeSection === "Add Product" && role === "store-manager" ? (
               <AddProductForm
-                name={productName}
-                category={productCategory}
-                price={productPrice}
-                stock={productStock}
+                form={productForm}
+                categories={data.categories}
                 error={formError}
-                onName={setProductName}
-                onCategory={setProductCategory}
-                onPrice={setProductPrice}
-                onStock={setProductStock}
-                onSubmit={addProduct}
+                setForm={setProductForm}
+                onSubmit={handleAddProduct}
               />
-            )}
-
-            {activeSection === "My Shop" && role === "store-manager" && (
-              <ShopPanel onAction={showToast} />
-            )}
-
-            {activeSection === "Cart" && role === "customer" && (
-              <CartPanel onAction={showToast} />
-            )}
-
-            {activeSection === "Profile" && (
+            ) : activeSection === "My Shop" && role === "store-manager" ? (
+              shop ? (
+                <ShopPanel
+                  shop={shop}
+                  onToggle={() => {
+                    const nextAvailability = shop.availability === "open" ? "closed" : "open";
+                    void shopApi.updateAvailability(shop.id, nextAvailability)
+                      .then(() => {
+                        setToast(`Shop is now ${nextAvailability}.`);
+                        setReloadId((current) => current + 1);
+                      })
+                      .catch((cause: unknown) => setToast(cause instanceof Error ? cause.message : "Shop availability update failed."));
+                  }}
+                />
+              ) : (
+                <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
+                  <div className="p-5">
+                    <h2 className="font-display text-lg font-bold">Register your shop</h2>
+                    <p className="mt-1 text-sm text-ink-muted">Your manager account can register a shop. It starts closed until you choose to open it.</p>
+                  </div>
+                  <ShopRegistrationForm form={shopForm} setForm={setShopForm} managers={[]} error={formError} onSubmit={handleCreateShop} />
+                </section>
+              )
+            ) : activeSection === "Cart" && role === "customer" ? (
+              <CartPanel items={cartItems} itemCount={itemCount} />
+            ) : activeSection === "Profile" ? (
               <ProfilePanel
+                name={profileForm.name}
+                email={profileForm.email}
                 role={role}
-                name={user?.name || "Nusrat Jahan"}
-                email={user?.email || "nusrat.jahan@example.bd"}
-                onAction={showToast}
+                setForm={setProfileForm}
+                onSubmit={handleProfileSave}
               />
-            )}
-
-            <p className="mt-7 text-center text-xs text-ink-subtle">
-              QuickBasket dashboard preview · Mock information for UI demonstration only
-            </p>
+            ) : null}
           </main>
         </div>
       </div>
 
-      <nav
-        aria-label="Quick dashboard navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-surface/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur lg:hidden"
-      >
+      <nav aria-label="Quick dashboard navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-surface/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur lg:hidden">
         {nav.slice(0, 4).map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            aria-current={activeSection === item.label ? "page" : undefined}
-            onClick={() => chooseSection(item.label)}
-            className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-              activeSection === item.label ? "text-primary-ink" : "text-ink-subtle"
-            }`}
-          >
-            <Icon name={item.icon} className="h-[18px] w-[18px]" />
-            <span className="max-w-full truncate">{item.label}</span>
+          <button key={item.label} type="button" onClick={() => chooseSection(item.label)} aria-current={activeSection === item.label ? "page" : undefined} className={`min-h-12 rounded-lg text-[10px] font-semibold ${activeSection === item.label ? "text-primary-ink" : "text-ink-subtle"}`}>
+            <span className="block text-base" aria-hidden="true">{ICON_MARKS[item.icon] ?? "•"}</span>
+            {item.label}
           </button>
         ))}
       </nav>
 
       {toast && (
-        <div
-          key={toast.id}
-          role="status"
-          aria-live="polite"
-          className={`fixed bottom-24 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium shadow-elevated lg:bottom-6 ${
-            toast.kind === "success"
-              ? "border-success/30 bg-success-soft text-success"
-              : "border-border bg-surface text-ink"
-          }`}
-        >
-          <span aria-hidden="true" className="font-bold">
-            {toast.kind === "success" ? "✓" : "i"}
-          </span>
-          {toast.message}
-          <button
-            type="button"
-            aria-label="Dismiss notification"
-            onClick={() => setToast(null)}
-            className="ml-auto rounded px-1 text-lg leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            ×
-          </button>
+        <div role="status" aria-live="polite" className="fixed bottom-24 left-1/2 z-50 max-w-lg -translate-x-1/2 rounded-xl border border-border bg-surface px-4 py-3 text-sm text-ink shadow-elevated lg:bottom-6">
+          {toast}
+          <button type="button" aria-label="Dismiss notification" onClick={() => setToast("")} className="ml-3 font-bold">×</button>
         </div>
       )}
     </div>
@@ -789,286 +749,135 @@ export function DashboardView() {
 
 function BrandMark() {
   return (
-    <Link
-      href="/"
-      aria-label="QuickBasket home"
-      className="flex h-[72px] items-center gap-3 border-b border-border px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-    >
-      <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-canvas">
-        <Icon name="cart" className="h-5 w-5" />
-      </span>
-      <span>
-        <span className="block font-display text-base font-extrabold tracking-tight text-ink">
-          quickbasket
-        </span>
-        <span className="mt-0.5 block text-[10px] font-medium text-ink-subtle">
-          LOCAL, FRESH, CLOSE
-        </span>
-      </span>
+    <Link href="/" aria-label="QuickBasket home" className="flex h-[72px] items-center gap-3 border-b border-border px-6">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary text-xs font-bold text-canvas" aria-hidden="true">QB</span>
+      <span><span className="block font-display text-base font-extrabold">quickbasket</span><span className="mt-0.5 block text-[10px] font-medium text-ink-subtle">LOCAL, FRESH, CLOSE</span></span>
     </Link>
   );
 }
 
-function NavButton({
-  item,
-  active,
-  onClick,
+function DashboardNavigation({
+  role,
+  section,
+  onChoose,
 }: {
-  item: { label: string; icon: string };
-  active: boolean;
-  onClick: () => void;
+  role: DashboardRole;
+  section: string;
+  onChoose: (section: string) => void;
 }) {
   return (
-    <li className="list-none">
-      <button
-        type="button"
-        aria-current={active ? "page" : undefined}
-        onClick={onClick}
-        className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-          active
-            ? "bg-primary-soft text-primary-ink"
-            : "text-ink-muted hover:bg-canvas hover:text-ink"
-        }`}
-      >
-        <Icon name={item.icon} className="h-[18px] w-[18px] shrink-0" />
-        <span className="truncate">{item.label}</span>
-        {active && <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
-      </button>
-    </li>
+    <nav aria-label={`${DASHBOARD_ROLE_LABELS[role]} dashboard`} className="mt-7 flex-1 px-3">
+      <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-ink-subtle">Menu</p>
+      <ul className="space-y-1">
+        {DASHBOARD_NAV[role].map((item) => (
+          <li key={item.label} className="list-none">
+            <button type="button" aria-current={section === item.label ? "page" : undefined} onClick={() => onChoose(item.label)} className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold ${section === item.label ? "bg-primary-soft text-primary-ink" : "text-ink-muted hover:bg-canvas hover:text-ink"}`}>
+              <span className="w-5 text-center" aria-hidden="true">{ICON_MARKS[item.icon] ?? "•"}</span>
+              <span className="truncate">{item.label}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
-function overviewDescription(role: DashboardRole) {
-  if (role === "admin") {
-    return "Here’s a snapshot of activity across your neighborhood marketplace.";
-  }
-  if (role === "store-manager") {
-    return "Here’s how your shop is doing. Keep your shelves stocked and neighbors happy.";
-  }
-  return "Welcome back. Here’s what’s happening with your neighborhood baskets.";
-}
-
-function sectionDescription(section: string, role: DashboardRole) {
-  if (section === "Profile") return "Your account details for this dashboard preview.";
-  if (section === "Add Product") return "Add an item to the sample shop catalog.";
-  if (section === "My Shop") return "A quick look at your neighborhood shop.";
-  if (section === "Cart") return "Review the items in your sample basket.";
-  if (role === "customer") return "Track recent purchases from your local shops.";
-  if (role === "store-manager") return "Review and update your shop’s sample records.";
-  return "Review and manage sample marketplace information.";
+function DashboardSkeleton() {
+  return (
+    <div role="status" aria-label="Loading dashboard data" className="animate-pulse space-y-5">
+      <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-32 rounded-2xl bg-surface-muted" />)}</div>
+      <div className="h-72 rounded-2xl bg-surface-muted" />
+      <span className="sr-only">Loading live dashboard data</span>
+    </div>
+  );
 }
 
 function Overview({
   role,
   stats,
+  recentRecords,
   onNavigate,
   onAction,
 }: {
   role: DashboardRole;
-  stats: { label: string; value: string; trend: string; icon: string }[];
+  stats: { label: string; value: string; icon: string }[];
+  recentRecords: DashboardRecord[];
   onNavigate: (section: string) => void;
-  onAction: (message: string) => void;
+  onAction: (record: DashboardRecord) => void;
 }) {
-  const quickRecords =
-    role === "customer"
-      ? getDashboardRecords(role, "My Orders")
-      : role === "store-manager"
-        ? getDashboardRecords(role, "Manage Orders")
-        : getDashboardRecords(role, "Manage transactions");
-
   return (
     <div className="space-y-6">
-      <section
-        aria-label="Summary statistics"
-        className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4"
-      >
-        {stats.map((stat, index) => (
-          <article
-            key={stat.label}
-            className="rounded-2xl border border-border bg-surface p-5 shadow-xs"
-          >
-            <div className="flex items-start justify-between gap-3">
+      <section aria-label="Summary statistics" className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+        {stats.map((stat) => (
+          <article key={stat.label} className="rounded-2xl border border-border bg-surface p-5 shadow-xs">
+            <div className="flex items-center justify-between gap-3">
               <p className="text-xs font-semibold text-ink-muted">{stat.label}</p>
-              <span
-                className={`grid h-9 w-9 place-items-center rounded-xl ${
-                  index % 2 === 0 ? "bg-primary-soft text-primary-ink" : "bg-accent-soft text-accent-ink"
-                }`}
-              >
-                <Icon name={stat.icon} className="h-[18px] w-[18px]" />
-              </span>
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary-soft text-primary-ink" aria-hidden="true">{ICON_MARKS[stat.icon] ?? "•"}</span>
             </div>
-            <p className="mt-4 font-display text-2xl font-bold tracking-tight text-ink">
-              {stat.value}
-            </p>
-            <p className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-success">
-              <span aria-hidden="true">↗</span>
-              <span>{stat.trend}</span>
-              <span className="font-normal text-ink-subtle">vs. last month</span>
-            </p>
+            <p className="mt-4 font-display text-2xl font-bold tracking-tight">{stat.value}</p>
           </article>
         ))}
       </section>
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.85fr)]">
-        <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="font-display text-base font-bold text-ink">
-                {role === "customer"
-                  ? "Your shopping activity"
-                  : role === "admin"
-                    ? "Marketplace activity"
-                    : "Shop performance"}
-              </h2>
-              <p className="mt-1 text-xs text-ink-subtle">A sample view of recent activity</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onAction("This chart displays sample dashboard data only.")}
-              className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-ink-muted hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              This week <span aria-hidden="true" className="ml-1">⌄</span>
-            </button>
-          </div>
-          <ActivityChart />
-        </section>
-
-        <section className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="font-display text-base font-bold text-ink">
-                {role === "customer" ? "Your local shops" : "Quick overview"}
-              </h2>
-              <p className="mt-1 text-xs text-ink-subtle">
-                {role === "customer" ? "Popular around your neighborhood" : "A few things to explore"}
-              </p>
-            </div>
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent-soft text-accent-ink">
-              <Icon name={role === "customer" ? "store" : "spark"} className="h-[18px] w-[18px]" />
-            </span>
-          </div>
-          <div className="mt-5 space-y-3">
-            {(role === "customer"
-              ? [
-                  ["Narsingdi Bazar", "0.8 km · Local grocery market", "4.9"],
-                  ["Mayer Doa Store", "1.1 km · Daily essentials", "4.8"],
-                  ["Bhai Bhai General Store", "1.3 km · Fresh vegetables", "4.7"],
-                ]
-              : role === "admin"
-                ? [
-                    ["4 shops need review", "Check new manager requests", "Review"],
-                    ["18 orders in progress", "Across the marketplace", "Today"],
-                    ["6 categories active", "Updated this week", "Live"],
-                  ]
-                : [
-                    ["4 products need restocking", "Keep popular items available", "Stock"],
-                    ["8 new orders today", "Ready for your attention", "Orders"],
-                    ["Shop rating is 4.9", "From 412 sample reviews", "Great"],
-                  ]
-            ).map(([title, detail, tag]) => (
-              <button
-                key={title}
-                type="button"
-                onClick={() =>
-                  role === "customer"
-                    ? onNavigate("My Orders")
-                    : onAction(`${title} is sample dashboard information.`)
-                }
-                className="flex w-full items-center gap-3 rounded-xl border border-border/80 p-3 text-left transition-colors hover:border-border-strong hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary-soft text-xs font-bold text-primary-ink">
-                  {title.slice(0, 1)}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-bold text-ink">{title}</span>
-                  <span className="mt-1 block truncate text-[10px] text-ink-subtle">{detail}</span>
-                </span>
-                <span className="shrink-0 rounded-full bg-surface-muted px-2 py-1 text-[10px] font-semibold text-ink-muted">
-                  {tag}
-                </span>
-              </button>
-            ))}
-          </div>
-          {role !== "customer" && (
-            <button
-              type="button"
-              onClick={() =>
-                onNavigate(role === "admin" ? "Manage shops" : "Manage Orders")
-              }
-              className="mt-4 text-xs font-bold text-primary-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              View all activity <span aria-hidden="true">→</span>
-            </button>
-          )}
-        </section>
-      </div>
-
       <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 sm:px-6">
           <div>
-            <h2 className="font-display text-base font-bold text-ink">
-              {role === "customer" ? "Recent orders" : "Recent activity"}
-            </h2>
-            <p className="mt-1 text-xs text-ink-subtle">
-              Sample entries for this dashboard preview
-            </p>
+            <h2 className="font-display text-base font-bold">{role === "customer" ? "Recent orders" : "Recent activity"}</h2>
+            <p className="mt-1 text-xs text-ink-subtle">Latest records returned by QuickBasket.</p>
           </div>
-          <button
-            type="button"
-            onClick={() =>
-              onNavigate(role === "customer" ? "My Orders" : role === "admin" ? "Manage transactions" : "Manage Orders")
-            }
-            className="text-xs font-bold text-primary-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            View all
-          </button>
+          <button type="button" onClick={() => onNavigate(role === "customer" ? "My Orders" : role === "admin" ? "Manage transactions" : "Manage Orders")} className="text-xs font-bold text-primary-ink hover:underline">View all →</button>
         </div>
-        <DashboardTable
-          rows={quickRecords.slice(0, 3)}
-          section="Recent activity"
-          role={role}
-          onAction={onAction}
-        />
+        {recentRecords.length ? <DashboardTable rows={recentRecords} onAction={onAction} /> : <EmptyState title="No activity yet" description="New orders and account activity will appear here." />}
       </section>
     </div>
   );
 }
 
-function ActivityChart() {
-  const bars = [
-    { day: "Mon", value: 42 },
-    { day: "Tue", value: 68 },
-    { day: "Wed", value: 54 },
-    { day: "Thu", value: 82 },
-    { day: "Fri", value: 61 },
-    { day: "Sat", value: 94 },
-    { day: "Sun", value: 72 },
-  ];
-
+function DashboardTable({
+  rows,
+  onAction,
+}: {
+  rows: DashboardRecord[];
+  onAction: (record: DashboardRecord) => void;
+}) {
   return (
-    <div className="mt-6">
-      <div className="flex items-end gap-3 sm:gap-5" role="img" aria-label="Sample activity chart, highest on Saturday">
-        {bars.map((bar) => (
-          <div key={bar.day} className="flex h-40 min-w-0 flex-1 flex-col justify-end">
-            <div className="mb-2 text-center text-[10px] font-semibold text-ink-subtle">
-              {bar.day === "Sat" ? "94" : ""}
-            </div>
-            <div
-              style={{ height: `${bar.value}%` }}
-              className={`w-full rounded-t-md ${
-                bar.day === "Sat" ? "bg-accent" : "bg-primary/75"
-              }`}
-            />
-            <span className="mt-2 text-center text-[10px] text-ink-subtle">
-              {bar.day}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div aria-hidden="true" className="mt-4 h-px bg-border" />
-      <p className="mt-3 text-[10px] text-ink-subtle">Illustrative sample activity · Not connected to live data</p>
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[650px] border-collapse text-left">
+        <caption className="sr-only">QuickBasket account records</caption>
+        <thead><tr className="border-b border-border bg-surface-muted/45">
+          {["Name", "Details", "Status", "Summary", "Actions"].map((heading) => <th key={heading} scope="col" className="px-5 py-3.5 text-[11px] font-bold uppercase tracking-[0.12em] text-ink-subtle">{heading}</th>)}
+        </tr></thead>
+        <tbody className="divide-y divide-border/70">
+          {rows.map((row) => (
+            <tr key={row.id} className="transition-colors hover:bg-canvas/65">
+              <th scope="row" className="px-5 py-4 font-medium">
+                <span className="block text-sm font-semibold text-ink">{row.name}</span>
+                <span className="mt-1 block text-xs text-ink-subtle">{row.subtitle}</span>
+              </th>
+              <td className="px-5 py-4 text-sm text-ink-muted"><span className="block">{row.detail}</span><span className="mt-1 block text-xs text-ink-subtle">{row.id}</span></td>
+              <td className="px-5 py-4"><StatusPill status={row.status} /></td>
+              <td className="px-5 py-4 text-sm font-semibold text-ink">{row.value}</td>
+              <td className="px-5 py-4 text-right">
+                {row.actionLabel && (
+                  <button type="button" onClick={() => onAction(row)} aria-label={`${row.actionLabel}: ${row.name}`} className="rounded-lg border border-border px-2.5 py-2 text-xs font-semibold text-primary-ink hover:bg-primary-soft">{row.actionLabel}</button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
+}
+
+function StatusPill({ status }: { status: string }) {
+  const tone = /pending|low stock|processing|preparing/i.test(status)
+    ? "bg-warning-soft text-warning"
+    : /cancelled|suspended/i.test(status)
+      ? "bg-danger-soft text-danger"
+      : /delivered|paid|open|active|confirmed|ready|approved|in stock/i.test(status)
+        ? "bg-success-soft text-success"
+        : "bg-surface-muted text-ink-muted";
+  return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{status}</span>;
 }
 
 function EmptyState({
@@ -1081,323 +890,142 @@ function EmptyState({
   onClear?: () => void;
 }) {
   return (
-    <div className="grid min-h-64 place-items-center px-6 py-12 text-center">
+    <div className="grid min-h-56 place-items-center px-6 py-12 text-center">
       <div className="max-w-sm">
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary-soft text-primary-ink">
-          <Icon name="box" className="h-6 w-6" />
-        </span>
-        <h3 className="mt-4 font-display text-base font-bold text-ink">{title}</h3>
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary-soft text-primary-ink" aria-hidden="true">□</span>
+        <h3 className="mt-4 font-display text-base font-bold">{title}</h3>
         <p className="mt-2 text-sm leading-6 text-ink-muted">{description}</p>
-        {onClear && (
-          <button
-            type="button"
-            onClick={onClear}
-            className="mt-4 text-sm font-bold text-primary-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            Clear search
-          </button>
-        )}
+        {onClear && <button type="button" onClick={onClear} className="mt-4 text-sm font-bold text-primary-ink hover:underline">Clear search</button>}
       </div>
     </div>
   );
 }
 
 function AddProductForm({
-  name,
-  category,
-  price,
-  stock,
+  form,
+  categories,
   error,
-  onName,
-  onCategory,
-  onPrice,
-  onStock,
+  setForm,
   onSubmit,
 }: {
-  name: string;
-  category: string;
-  price: string;
-  stock: string;
+  form: { name: string; categoryId: string; description: string; price: string; unit: string; stock: string; image: string };
+  categories: ApiCategory[];
   error: string;
-  onName: (value: string) => void;
-  onCategory: (value: string) => void;
-  onPrice: (value: string) => void;
-  onStock: (value: string) => void;
+  setForm: (update: (current: typeof form) => typeof form) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
-  const inputClass =
-    "mt-2 h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-sm text-ink outline-none transition focus:border-primary focus:ring-2 focus:ring-ring/20";
-
+  const inputClass = "mt-2 h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-ring/20";
   return (
     <section className="max-w-3xl rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-7">
-      <div className="mb-6 border-b border-border pb-5">
-        <h2 className="font-display text-lg font-bold text-ink">Product details</h2>
-        <p className="mt-1 text-sm text-ink-muted">
-          This form adds an item to the local sample list only.
-        </p>
-      </div>
-      <form className="space-y-5" onSubmit={onSubmit} noValidate>
-        <div>
-          <label htmlFor="product-name" className="text-sm font-semibold text-ink">
-            Product name <span aria-hidden="true" className="text-danger">*</span>
-          </label>
-          <input
-            id="product-name"
-            value={name}
-            onChange={(event) => onName(event.target.value)}
-            required
-            minLength={2}
-            maxLength={80}
-            aria-invalid={Boolean(error && !name.trim())}
-            aria-describedby="product-name-hint"
-            placeholder="e.g. Organic Hass Avocados"
-            className={inputClass}
-          />
-          <p id="product-name-hint" className="mt-1.5 text-xs text-ink-subtle">
-            Choose a clear name customers will recognize.
-          </p>
-        </div>
-
+      <h2 className="font-display text-lg font-bold">Product details</h2>
+      <p className="mt-1 text-sm text-ink-muted">This product is saved to your assigned shop and validated by the backend.</p>
+      <form className="mt-6 space-y-5" onSubmit={onSubmit}>
+        <label className="block text-sm font-semibold">Product name<input value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} required minLength={2} maxLength={150} className={inputClass} /></label>
         <div className="grid gap-5 sm:grid-cols-2">
-          <div>
-            <label htmlFor="product-category" className="text-sm font-semibold text-ink">
-              Category <span aria-hidden="true" className="text-danger">*</span>
-            </label>
-            <select
-              id="product-category"
-              value={category}
-              onChange={(event) => onCategory(event.target.value)}
-              required
-              aria-invalid={Boolean(error && !category)}
-              className={inputClass}
-            >
-              <option value="">Select a category</option>
-              <option>Fresh vegetables</option>
-              <option>Rice & grains</option>
-              <option>Lentils & pulses</option>
-              <option>Fish & meat</option>
-              <option>Eggs & dairy</option>
-              <option>Oil & spices</option>
-              <option>Local fruits</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="product-price" className="text-sm font-semibold text-ink">
-              Price (BDT) <span aria-hidden="true" className="text-danger">*</span>
-            </label>
-            <div className="relative">
-              <span aria-hidden="true" className="absolute left-3.5 top-[22px] text-sm text-ink-subtle">৳</span>
-              <input
-                id="product-price"
-                type="number"
-                value={price}
-                onChange={(event) => onPrice(event.target.value)}
-                required
-                min="0.01"
-                step="0.01"
-                inputMode="decimal"
-                aria-invalid={Boolean(error && (!price || Number(price) <= 0))}
-                className={`${inputClass} pl-7`}
-                placeholder="0.00"
-              />
-            </div>
-          </div>
+          <label className="block text-sm font-semibold">Category<select value={form.categoryId} onChange={(event) => setForm((current) => ({ ...current, categoryId: event.target.value }))} required className={inputClass}><option value="">Select a category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+          <label className="block text-sm font-semibold">Unit<input value={form.unit} onChange={(event) => setForm((current) => ({ ...current, unit: event.target.value }))} required placeholder="1 kg" className={inputClass} /></label>
+          <label className="block text-sm font-semibold">Price (BDT)<input type="number" value={form.price} onChange={(event) => setForm((current) => ({ ...current, price: event.target.value }))} required min="0.01" step="0.01" className={inputClass} /></label>
+          <label className="block text-sm font-semibold">Initial stock<input type="number" value={form.stock} onChange={(event) => setForm((current) => ({ ...current, stock: event.target.value }))} required min="0" step="1" className={inputClass} /></label>
         </div>
-        <div>
-          <label htmlFor="product-stock" className="text-sm font-semibold text-ink">
-            Initial stock <span aria-hidden="true" className="text-danger">*</span>
-          </label>
-          <input
-            id="product-stock"
-            type="number"
-            value={stock}
-            onChange={(event) => onStock(event.target.value)}
-            required
-            min="0"
-            step="1"
-            inputMode="numeric"
-            aria-invalid={Boolean(error && (!stock || !Number.isInteger(Number(stock)) || Number(stock) < 0))}
-            className={inputClass}
-            placeholder="0"
-          />
-        </div>
-        {error && (
-          <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-5">
-          <p className="mr-auto self-center text-xs text-ink-subtle">
-            Required fields are marked with an asterisk.
-          </p>
-          <button
-            type="submit"
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-canvas transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            <Icon name="plus" className="h-4 w-4" />
-            Save sample product
-          </button>
-        </div>
+        <label className="block text-sm font-semibold">Description<textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} maxLength={3000} rows={3} className={`${inputClass} h-auto py-3`} /></label>
+        <label className="block text-sm font-semibold">Product image URL (optional)<input type="url" value={form.image} onChange={(event) => setForm((current) => ({ ...current, image: event.target.value }))} className={inputClass} /></label>
+        {error && <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-3 text-sm text-danger">{error}</p>}
+        <button type="submit" disabled={!categories.length} className="h-11 rounded-xl bg-primary px-5 text-sm font-bold text-canvas hover:bg-primary-hover disabled:opacity-50">Save product</button>
+        {!categories.length && <p className="mt-2 text-xs text-ink-subtle">An administrator must add a category before products can be created.</p>}
       </form>
     </section>
   );
 }
 
-function ShopPanel({ onAction }: { onAction: (message: string) => void }) {
+function ShopRegistrationForm({
+  form,
+  setForm,
+  managers,
+  error,
+  onSubmit,
+}: {
+  form: { name: string; address: string; city: string; area: string; locality: string; latitude: string; longitude: string; managerId: string };
+  setForm: (update: (current: typeof form) => typeof form) => void;
+  managers: ApiUser[];
+  error: string;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const inputClass = "h-10 w-full rounded-lg border border-border bg-canvas px-3 text-sm";
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
-      <div className="bg-ink px-6 py-8 text-canvas sm:px-8">
-        <span className="rounded-full bg-canvas/15 px-3 py-1 text-xs font-semibold">
-          Sample storefront
-        </span>
-        <h2 className="mt-4 font-display text-2xl font-bold">Narsingdi Bazar</h2>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-canvas/80">
-          Fresh vegetables, rice and daily groceries from trusted local suppliers.
-        </p>
+    <form onSubmit={onSubmit} className="grid gap-3 border-b border-border p-5 sm:grid-cols-2 lg:grid-cols-4">
+      <input aria-label="Shop name" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} placeholder="Shop name" required className={inputClass} />
+      <input aria-label="Street address" value={form.address} onChange={(event) => setForm((current) => ({ ...current, address: event.target.value }))} placeholder="Street address" required className={inputClass} />
+      <input aria-label="Locality" value={form.locality} onChange={(event) => setForm((current) => ({ ...current, locality: event.target.value }))} placeholder="Locality" required className={inputClass} />
+      <input aria-label="City" value={form.city} onChange={(event) => setForm((current) => ({ ...current, city: event.target.value }))} placeholder="City" className={inputClass} />
+      <input aria-label="Area" value={form.area} onChange={(event) => setForm((current) => ({ ...current, area: event.target.value }))} placeholder="Area" className={inputClass} />
+      <input aria-label="Latitude" type="number" value={form.latitude} onChange={(event) => setForm((current) => ({ ...current, latitude: event.target.value }))} placeholder="Latitude" required min="-90" max="90" step="any" className={inputClass} />
+      <input aria-label="Longitude" type="number" value={form.longitude} onChange={(event) => setForm((current) => ({ ...current, longitude: event.target.value }))} placeholder="Longitude" required min="-180" max="180" step="any" className={inputClass} />
+      {managers.length > 0 && <select aria-label="Assign manager" value={form.managerId} onChange={(event) => setForm((current) => ({ ...current, managerId: event.target.value }))} required className={inputClass}><option value="">Assign an active manager</option>{managers.map((manager) => <option key={manager.id} value={manager.id}>{manager.name} · {manager.email}</option>)}</select>}
+      <button className="h-10 rounded-lg bg-primary px-3 text-sm font-semibold text-canvas">Register shop</button>
+      {error && <p role="alert" className="text-sm text-danger sm:col-span-2 lg:col-span-4">{error}</p>}
+    </form>
+  );
+}
+
+function ShopPanel({ shop, onToggle }: { shop: ApiShop; onToggle: () => void }) {
+  return (
+    <section className="max-w-3xl overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
+      <div className="bg-primary px-6 py-8 text-canvas sm:px-8">
+        <span className="rounded-full bg-canvas/15 px-3 py-1 text-xs font-semibold">{displayStatus(shop.availability)}</span>
+        <h2 className="mt-4 font-display text-2xl font-bold">{shop.name}</h2>
+        <p className="mt-2 text-sm text-canvas/85">{shop.description ?? shop.address}</p>
       </div>
-      <div className="grid gap-4 p-5 sm:grid-cols-3 sm:p-7">
-        {[
-          ["Location", "Narsingdi Sadar, Narsingdi"],
-          ["Opening hours", "Open until 9:00 PM"],
-          ["Customer rating", "4.9 / 5 · 312 reviews"],
-        ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-border p-4">
-            <p className="text-xs font-semibold text-ink-subtle">{label}</p>
-            <p className="mt-2 text-sm font-bold text-ink">{value}</p>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-wrap justify-end gap-3 border-t border-border p-5 sm:px-7">
-        <button
-          type="button"
-          onClick={() => onAction("Shop settings are not connected in this demo.")}
-          className="h-10 rounded-xl border border-border px-4 text-sm font-semibold text-ink-muted hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Shop settings
-        </button>
-        <button
-          type="button"
-          onClick={() => onAction("Your sample storefront is ready to preview.")}
-          className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-canvas hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          Preview shop
+      <dl className="grid gap-4 p-5 sm:grid-cols-2 sm:p-7">
+        <div><dt className="text-xs font-semibold text-ink-subtle">Location</dt><dd className="mt-2 text-sm font-bold">{[shop.area, shop.city ?? shop.locality].filter(Boolean).join(", ")}</dd></div>
+        <div><dt className="text-xs font-semibold text-ink-subtle">Minimum order</dt><dd className="mt-2 text-sm font-bold">{shop.minimumOrder === undefined ? "No minimum" : formatCurrency(Math.round(shop.minimumOrder * 100))}</dd></div>
+        <div><dt className="text-xs font-semibold text-ink-subtle">Preparation estimate</dt><dd className="mt-2 text-sm font-bold">{shop.estimatedPreparationMinutes} minutes</dd></div>
+        <div><dt className="text-xs font-semibold text-ink-subtle">Address</dt><dd className="mt-2 text-sm font-bold">{shop.address}</dd></div>
+      </dl>
+      <div className="border-t border-border p-5 sm:px-7">
+        <button type="button" onClick={onToggle} className="h-10 rounded-xl border border-border px-4 text-sm font-semibold text-ink hover:bg-canvas">
+          {shop.availability === "open" ? "Close shop" : "Open shop"}
         </button>
       </div>
     </section>
   );
 }
 
-function CartPanel({ onAction }: { onAction: (message: string) => void }) {
-  const items = [
-    ["Miniket Rice · 5 kg", "Narsingdi Bazar", "৳445"],
-    ["Masoor Dal · 1 kg", "Mayer Doa Store", "৳135"],
-    ["Farm Fresh Eggs · 12 pcs", "Narayanganj Dairy & Foods", "৳155"],
-  ];
-
+function CartPanel({ items, itemCount }: { items: ReturnType<typeof useCart>["items"]; itemCount: number }) {
   return (
-    <section className="grid gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.7fr)]">
-      <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-        <div className="mb-4 border-b border-border pb-4">
-          <h2 className="font-display text-base font-bold text-ink">Your sample basket</h2>
-          <p className="mt-1 text-xs text-ink-subtle">3 items from 3 neighborhood shops</p>
-        </div>
-        <ul className="divide-y divide-border/70">
-          {items.map(([name, shop, price]) => (
-            <li key={name} className="flex items-center gap-3 py-4">
-              <span aria-hidden="true" className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-ink">
-                <Icon name="box" className="h-5 w-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold text-ink">{name}</span>
-                <span className="mt-1 block truncate text-xs text-ink-subtle">{shop}</span>
-              </span>
-              <span className="text-sm font-bold text-ink">{price}</span>
-            </li>
-          ))}
+    <section className="max-w-3xl rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
+      <h2 className="font-display text-base font-bold">Your saved cart</h2>
+      <p className="mt-1 text-xs text-ink-subtle">{itemCount} items · one shop per order</p>
+      {items.length > 0 ? (
+        <ul className="mt-4 divide-y divide-border/70">
+          {items.map((item) => <li key={item.productId} className="flex items-center justify-between gap-3 py-3"><span className="text-sm font-semibold">{item.name} · {item.unitLabel} × {item.quantity}</span><span className="text-sm font-bold">{formatCurrency(item.unitPriceCents * item.quantity)}</span></li>)}
         </ul>
-      </div>
-      <aside className="h-fit rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
-        <h2 className="font-display text-base font-bold text-ink">Basket summary</h2>
-        <dl className="mt-5 space-y-3 text-sm">
-          <div className="flex justify-between gap-3 text-ink-muted">
-            <dt>Subtotal</dt><dd>৳735</dd>
-          </div>
-          <div className="flex justify-between gap-3 text-ink-muted">
-            <dt>Delivery</dt><dd>৳30</dd>
-          </div>
-          <div className="flex justify-between gap-3 border-t border-border pt-3 font-bold text-ink">
-            <dt>Total</dt><dd>৳765</dd>
-          </div>
-        </dl>
-        <button
-          type="button"
-          onClick={() => onAction("Checkout is a demo action. No order has been placed.")}
-          className="mt-5 h-11 w-full rounded-xl bg-primary px-4 text-sm font-bold text-canvas transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          Continue to checkout
-        </button>
-        <p className="mt-3 text-center text-[10px] leading-4 text-ink-subtle">
-          Sample cart only. Checkout is not connected to a payment service.
-        </p>
-      </aside>
+      ) : <p className="mt-5 text-sm text-ink-muted">Your backend cart is empty.</p>}
+      <Link href="/cart" className="mt-5 inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas">Open cart</Link>
     </section>
   );
 }
 
 function ProfilePanel({
-  role,
   name,
   email,
-  onAction,
+  role,
+  setForm,
+  onSubmit,
 }: {
-  role: DashboardRole;
   name: string;
   email: string;
-  onAction: (message: string) => void;
+  role: DashboardRole;
+  setForm: (update: (current: { name: string; email: string }) => { name: string; email: string }) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
-  const roleLabel = DASHBOARD_ROLES.find((item) => item.id === role)?.label;
   return (
-    <section className="max-w-3xl rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-7">
-      <div className="flex flex-wrap items-center gap-4 border-b border-border pb-6">
-        <span aria-hidden="true" className="grid h-16 w-16 place-items-center rounded-2xl bg-primary-soft font-display text-xl font-bold text-primary-ink">
-          {name.split(" ").map((part) => part[0]).join("").slice(0, 2)}
-        </span>
-        <div>
-          <h2 className="font-display text-lg font-bold text-ink">{name}</h2>
-          <p className="mt-1 text-sm text-ink-muted">{email}</p>
-          <span className="mt-2 inline-flex rounded-full bg-primary-soft px-2.5 py-1 text-[10px] font-bold text-primary-ink">
-            {roleLabel} demo profile
-          </span>
-        </div>
-      </div>
-      <dl className="divide-y divide-border/70">
-        {[
-          ["Full name", name],
-          ["Email address", email],
-          ["Dashboard role", roleLabel ?? "Customer"],
-          ["Account status", "Preview profile"],
-        ].map(([label, value]) => (
-          <div key={label} className="flex flex-wrap justify-between gap-2 py-4">
-            <dt className="text-sm text-ink-muted">{label}</dt>
-            <dd className="text-sm font-semibold text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() => onAction("Profile editing is not connected in this demo.")}
-          className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-canvas hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          Edit profile
-        </button>
-        <Link
-          href="/profile"
-          className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-semibold text-ink-muted hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Account profile
-        </Link>
-      </div>
-    </section>
+    <form onSubmit={onSubmit} className="max-w-3xl rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-7">
+      <h2 className="font-display text-lg font-bold">Account profile</h2>
+      <p className="mt-1 text-sm text-ink-muted">Profile changes are saved to your authenticated account.</p>
+      <label className="mt-5 block text-sm font-semibold">Full name<input value={name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} required minLength={2} maxLength={100} className="mt-2 h-11 w-full rounded-xl border border-border bg-canvas px-3.5 text-sm" /></label>
+      <label className="mt-4 block text-sm font-semibold">Email address<input type="email" value={email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} required className="mt-2 h-11 w-full rounded-xl border border-border bg-canvas px-3.5 text-sm" /></label>
+      <p className="mt-4 text-xs text-ink-subtle">Account type: {DASHBOARD_ROLE_LABELS[role]}</p>
+      <button type="submit" className="mt-5 h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-canvas">Save profile</button>
+    </form>
   );
 }

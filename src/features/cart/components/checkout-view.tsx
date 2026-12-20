@@ -23,13 +23,14 @@ interface AddressForm {
 export function CheckoutView() {
   const { user, isLoading: authLoading } = useAuth();
   const { items, subtotalCents, discountCents, totalCents, isLoading: cartLoading, refreshCart } = useCart();
-  const { selectedLocation } = useDeliveryLocation();
+  const { selectedLocation, addSavedAddress } = useDeliveryLocation();
   const coordinates = selectedLocation.coordinates ?? selectedLocation.zone?.coordinates;
   const [addresses, setAddresses] = useState<ApiAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [contactNumber, setContactNumber] = useState("");
   const [newAddress, setNewAddress] = useState(false);
   const [onlinePaymentEnabled, setOnlinePaymentEnabled] = useState(false);
+  const [paymentMethodsError, setPaymentMethodsError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cash_on_delivery" | "card">("cash_on_delivery");
   const [addressForm, setAddressForm] = useState<AddressForm>({
     label: "Home",
@@ -55,7 +56,10 @@ export function CheckoutView() {
         if (active) setOnlinePaymentEnabled(methods.sslCommerz);
       })
       .catch(() => {
-        if (active) setOnlinePaymentEnabled(false);
+        if (active) {
+          setOnlinePaymentEnabled(false);
+          setPaymentMethodsError("Online payment availability could not be checked; Cash on Delivery is still available.");
+        }
       });
     return () => {
       active = false;
@@ -157,6 +161,7 @@ export function CheckoutView() {
         addressId = savedAddress.id;
         setAddresses((current) => [savedAddress, ...current]);
         setSelectedAddressId(savedAddress.id);
+        addSavedAddress(savedAddress);
       }
 
       const result = await orderApi.checkout({
@@ -320,7 +325,7 @@ export function CheckoutView() {
                       </label>
                     )}
                     {!onlinePaymentEnabled && (
-                      <p className="text-xs text-ink-subtle">Online payment is unavailable until SSLCommerz is configured on the backend.</p>
+                      <p className="text-xs text-ink-subtle">{paymentMethodsError || "Online payment is unavailable until SSLCommerz is configured on the backend."}</p>
                     )}
                   </Card>
                 </div>

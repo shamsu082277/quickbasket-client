@@ -85,13 +85,15 @@ export function ShopStorefront({
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-3 px-5 py-4 text-sm text-ink-muted sm:px-7">
                 <span>
-                  ★ {vendor.rating.toFixed(1)} ({vendor.reviewCount} reviews)
+                  {vendor.rating !== undefined
+                    ? `★ ${vendor.rating.toFixed(1)}${vendor.reviewCount !== undefined ? ` (${vendor.reviewCount} reviews)` : ""}`
+                    : "Rating not available"}
                 </span>
                 {vendor.distanceKm !== undefined && (
                   <span>{formatDistanceKm(vendor.distanceKm)} away</span>
                 )}
                 <span>
-                  {hasEta
+                  {vendor.etaMinutesMin !== undefined && vendor.etaMinutesMax !== undefined
                     ? `${formatDeliveryEta(vendor.etaMinutesMin, vendor.etaMinutesMax)} delivery`
                     : "Delivery estimate depends on your location"}
                 </span>

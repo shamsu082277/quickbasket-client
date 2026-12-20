@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QuickBasket Client
 
-## Getting Started
+QuickBasket is an English-first, Bangladesh-focused grocery marketplace frontend built with Next.js, React, and TypeScript. It uses the existing green brand design and supports persisted light/dark themes.
 
-First, run the development server:
+## Features
 
-```bash
+- Customer, store manager, and admin sign-in and role-based dashboards.
+- Nearby-shop discovery, product catalogue/search, categories, cart, saved addresses, and checkout.
+- Server-calculated order totals, Cash on Delivery, and SSLCommerz checkout when enabled by the API.
+- Customer order history, manager shop/order/inventory tools, and admin management views.
+- Grocery recommendations through the backend assistant when configured.
+
+The interface renders API-backed information. It does not treat local fixtures as live shop, inventory, order, or payment data. Shops without backend rating or delivery-estimate information are shown without invented values.
+
+## Local development
+
+Requirements: Node.js 20+ and the QuickBasket API running locally.
+
+```powershell
+npm install
+Copy-Item .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`. Configure:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | Backend origin, for example `http://localhost:5000`; do not include `/api` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`npm run build` creates the production build, `npm start` serves it, and `npm run lint` runs ESLint.
 
-## Learn More
+## API integration
 
-To learn more about Next.js, take a look at the following resources:
+The client uses a centralized API client and sends the signed-in user's Bearer token to `/api` endpoints. Authentication tokens are stored in browser local storage; use HTTPS in production and never treat client-side role checks as authorization. The API remains responsible for role access, shop ownership, stock, prices, and checkout totals.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Manager sign-up creates a pending application; an admin must approve it before the manager can use protected features. Admin accounts must be provisioned outside public registration. SSLCommerz and Gemini credentials belong only in the backend environment.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment
 
-## Deploy on Vercel
+Deploy this project to Vercel, set `NEXT_PUBLIC_API_URL` to the public API origin, and configure the backend CORS allowlist to include the deployed frontend origin. Build and verify the backend separately; this frontend does not contain API secrets or a database connection.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See the API repository README for backend environment variables, payment callbacks, MongoDB setup, and known operational limitations. No demo credentials are included; create accounts through registration and provision the first admin securely on the server side.

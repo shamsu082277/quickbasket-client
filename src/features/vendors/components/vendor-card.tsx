@@ -75,11 +75,8 @@ export function VendorCard({
           >
             {meetsDeliveryTarget
               ? `Within ${TARGET_DELIVERY_MINUTES} min`
-              : hasEta
-                ? formatDeliveryEta(
-                  vendor.etaMinutesMin,
-                  vendor.etaMinutesMax,
-                  )
+              : vendor.etaMinutesMin !== undefined && vendor.etaMinutesMax !== undefined
+                ? formatDeliveryEta(vendor.etaMinutesMin, vendor.etaMinutesMax)
                 : "Set location for ETA"}
           </Badge>
         </div>

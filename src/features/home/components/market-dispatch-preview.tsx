@@ -67,16 +67,17 @@ export function MarketDispatchPreview({
                         {vendor.name}
                       </p>
                       <p className="truncate text-xs text-ink-subtle">
-                        {vendor.neighborhood} •{" "}
-                        {formatDistanceKm(vendor.distanceKm)}
+                        {vendor.neighborhood}
+                        {vendor.distanceKm !== undefined && (
+                          <> • {formatDistanceKm(vendor.distanceKm)}</>
+                        )}
                       </p>
                     </div>
                   </div>
                   <span className="shrink-0 text-xs font-medium text-primary-ink tabular-nums">
-                    {formatDeliveryEta(
-                      vendor.etaMinutesMin,
-                      vendor.etaMinutesMax,
-                    )}
+                    {vendor.etaMinutesMin !== undefined && vendor.etaMinutesMax !== undefined
+                      ? formatDeliveryEta(vendor.etaMinutesMin, vendor.etaMinutesMax)
+                      : "Estimate unavailable"}
                   </span>
                 </div>
               ))}

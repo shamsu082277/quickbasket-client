@@ -1,5 +1,6 @@
 import { GROCERY_IMAGES } from "@/data/images";
 import type { Category, Product, ProductTag } from "@/types";
+import { ApiError } from "./api-client";
 import { categoryApi, productApi, type ApiCategory, type ApiProduct } from "./quickbasket-api";
 
 const CATEGORY_IMAGE_BY_SLUG: Record<string, string> = {
@@ -100,7 +101,12 @@ export async function getProductBySlug(
   slug: string,
 ): Promise<Product | undefined> {
   if (!/^[a-f\d]{24}$/i.test(slug)) return undefined;
-  return mapProduct(await productApi.get(slug));
+  try {
+    return mapProduct(await productApi.get(slug));
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined;
+    throw error;
+  }
 }
 
 export async function getProductsByIds(ids: string[]): Promise<Product[]> {

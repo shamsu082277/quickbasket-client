@@ -228,7 +228,7 @@ export function CartPageView() {
                 </div>
                 <Link
                   href="/#featured-products"
-                  className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover"
+                  className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas hover:bg-primary-hover"
                 >
                   Browse groceries
                 </Link>

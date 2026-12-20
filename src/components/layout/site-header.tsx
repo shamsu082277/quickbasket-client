@@ -132,7 +132,7 @@ export function SiteHeader() {
           </Link>
           <Link
             href={ROUTES.cart}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-primary-hover"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-medium text-canvas shadow-xs transition-colors hover:bg-primary-hover"
           >
             <svg
               aria-hidden="true"

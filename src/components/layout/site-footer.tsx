@@ -9,16 +9,16 @@ const FOOTER_COLUMNS = [
       { label: "Set Delivery Block", href: "#location-finder" },
       { label: "Nearby Shops", href: "#nearby-shops" },
       { label: "Search Groceries", href: "#search-groceries" },
-      { label: "Featured Harvest", href: "#featured-products" },
+      { label: "Local Favorites", href: "#featured-products" },
     ],
   },
   {
     title: "Market Aisles",
     links: [
-      { label: "Fresh Produce", href: "#categories" },
-      { label: "Bakery & Bread", href: "#categories" },
-      { label: "Dairy & Eggs", href: "#categories" },
-      { label: "Butcher & Seafood", href: "#categories" },
+      { label: "Fresh Vegetables", href: "#categories" },
+      { label: "Rice & Grains", href: "#categories" },
+      { label: "Eggs & Dairy", href: "#categories" },
+      { label: "Fish & Meat", href: "#categories" },
     ],
   },
   {
@@ -26,8 +26,8 @@ const FOOTER_COLUMNS = [
     links: [
       { label: "How It Works", href: "#how-it-works" },
       { label: "Store Shelf Pricing", href: "#why-quickbasket" },
-      { label: "Cold-Chain Delivery", href: "#delivery-benefits" },
-      { label: "Neighborhood Merchants", href: "#why-quickbasket" },
+      { label: "Local Delivery", href: "#delivery-benefits" },
+      { label: "Bangladeshi Grocery Shops", href: "#why-quickbasket" },
     ],
   },
 ] as const;
@@ -64,9 +64,8 @@ export function SiteFooter() {
             </Link>
 
             <p className="max-w-sm text-sm leading-relaxed text-ink-muted">
-              {BRAND.tagline}. Order directly from independent produce stands,
-              bakeries, creameries, and specialty grocers within your local
-              neighborhood radius.
+              {BRAND.tagline}. Shop rice, lentils, vegetables, fish and daily
+              essentials from trusted neighborhood stores across Bangladesh.
             </p>
 
             <div className="flex flex-wrap gap-2 text-xs font-medium text-primary-ink">
@@ -74,7 +73,7 @@ export function SiteFooter() {
                 Daily store-picked freshness
               </span>
               <span className="rounded-full bg-accent-soft px-3 py-1 text-accent-ink">
-                15–40 min local windows
+                25–55 min local delivery
               </span>
             </div>
           </div>
@@ -107,8 +106,7 @@ export function SiteFooter() {
             © 2026 {BRAND.name}. Hyperlocal multi-vendor grocery marketplace.
           </p>
           <p>
-            Delivering from independent neighborhood shops — cold-chain packed,
-            zero warehouse middlemen.
+            Local shopkeepers and familiar groceries, delivered to your door.
           </p>
         </div>
       </Container>

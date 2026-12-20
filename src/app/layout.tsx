@@ -57,22 +57,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${inter.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <Script id="quickbasket-theme-init" strategy="beforeInteractive">
-        {`(() => {
-          const key = "quickbasket-theme";
-          let theme;
-          try {
-            const saved = window.localStorage.getItem(key);
-            theme = saved === "light" || saved === "dark"
-              ? saved
-              : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-          } catch {
-            theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-          }
-          document.documentElement.dataset.theme = theme;
-        })();`}
-      </Script>
       <body className="min-h-full flex flex-col bg-canvas text-ink">
+        <Script id="quickbasket-theme-init" strategy="beforeInteractive">
+          {`(() => {
+            const key = "quickbasket-theme";
+            let theme;
+            try {
+              const saved = window.localStorage.getItem(key);
+              theme = saved === "light" || saved === "dark"
+                ? saved
+                : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            } catch {
+              theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            }
+            document.documentElement.dataset.theme = theme;
+          })();`}
+        </Script>
         <LocationProvider>
           <AuthProvider>
             <CartProvider>{children}</CartProvider>

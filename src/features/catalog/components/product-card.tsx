@@ -8,6 +8,17 @@ import { useCart } from "@/features/cart/context/cart-provider";
 import { formatCurrency } from "@/lib";
 import type { Product, ProductTag } from "@/types";
 
+const AISLE_TINT: Record<string, string> = {
+  "fresh-vegetables": "from-primary-soft/80 to-surface-muted/70",
+  "rice-grains": "from-warning-soft/75 to-surface-muted/60",
+  "lentils-pulses": "from-success-soft/70 to-surface-muted/65",
+  "fish-meat": "from-surface-muted to-primary-soft/40",
+  "eggs-dairy": "from-warning-soft/75 to-surface-muted/60",
+  "cooking-oil-spices": "from-accent-soft/55 to-warning-soft/50",
+  "local-fruits": "from-primary-soft/60 to-accent-soft/45",
+  "bakery-snacks": "from-accent-soft/85 to-surface-muted/70",
+};
+
 const TAG_META: Record<
   ProductTag,
   { label: string; variant: "primary" | "accent" | "success" | "neutral" }
@@ -17,17 +28,6 @@ const TAG_META: Record<
   "harvest-deal": { label: "Harvest Deal", variant: "accent" },
   "fresh-today": { label: "Fresh Today", variant: "primary" },
   artisan: { label: "Artisan", variant: "neutral" },
-};
-
-const AISLE_TINT: Record<string, string> = {
-  "fresh-produce": "from-primary-soft/80 to-surface-muted/70",
-  "bakery-bread": "from-accent-soft/85 to-surface-muted/70",
-  "dairy-eggs": "from-warning-soft/75 to-surface-muted/60",
-  "butcher-seafood": "from-surface-muted to-primary-soft/40",
-  "pantry-staples": "from-accent-soft/55 to-warning-soft/50",
-  "organic-local": "from-success-soft/70 to-surface-muted/65",
-  "coffee-beverages": "from-surface-muted to-accent-soft/45",
-  "deli-prepared": "from-primary-soft/60 to-accent-soft/45",
 };
 
 export interface ProductCardProps {

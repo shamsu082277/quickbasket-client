@@ -54,7 +54,7 @@ export const MOCK_CATEGORIES: Category[] = [
     description: "Mustard oil and the spices in every Bangladeshi kitchen",
     itemCount: 41,
     imageUrl: GROCERY_IMAGES.oil,
-    iconName: "coffee",
+    iconName: "jar",
   },
   {
     id: "cat-fruits",
@@ -71,7 +71,7 @@ export const MOCK_CATEGORIES: Category[] = [
     name: "Bakery & Snacks",
     description: "Fresh bread, biscuits and local tea-time favorites",
     itemCount: 22,
-    imageUrl: GROCERY_IMAGES.vegetables,
+    imageUrl: GROCERY_IMAGES.bakery,
     iconName: "croissant",
   },
 ];

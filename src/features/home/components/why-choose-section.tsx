@@ -5,25 +5,25 @@ const PILLARS = [
     eyebrow: "Fresher Harvest",
     title: "Real neighborhood shelves, never dark warehouses",
     description:
-      "Your produce isn’t sitting under fluorescent lights in a regional depot. It comes straight from local grocers that restock every morning.",
+      "Your vegetables and daily groceries come straight from neighborhood bazaars and shops that restock regularly.",
   },
   {
     eyebrow: "Transparent Value",
     title: "In-store shelf prices with clear delivery fees",
     description:
-      "Pay the same price posted on the neighborhood shop’s chalkboard, with upfront free-delivery thresholds per store.",
+      "See clear Bangladeshi Taka prices and delivery charges before placing your basket.",
   },
   {
     eyebrow: "Multi-Shop Ease",
-    title: "Butcher, bakery, and produce in one order",
+    title: "Rice, vegetables and fish in one basket",
     description:
-      "Skip placing three separate orders or driving across town. Combine specialty neighborhood counters in a single shared basket.",
+      "Combine groceries from nearby shops in one convenient basket instead of making several trips.",
   },
   {
     eyebrow: "Community First",
     title: "Every basket supports independent merchants",
     description:
-      "QuickBasket partners directly with family-owned markets, urban farms, and neighborhood bakeries so local food culture thrives.",
+      "QuickBasket partners with family-run grocery shops and bazaars across Bangladesh.",
   },
 ] as const;
 
@@ -36,11 +36,11 @@ export function WhyChooseSection() {
             Why Choose QuickBasket
           </Badge>
           <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
-            Built for neighborhood grocers, designed for weekly cooking
+            Built for local shops and everyday Bangladeshi cooking
           </h2>
           <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
-            Generic delivery apps treat groceries like boxed parcels. We build
-            around local freshness, fair store pricing, and hyperlocal speed.
+            Find familiar groceries, fair local prices and nearby shops in one
+            simple place.
           </p>
         </div>
 

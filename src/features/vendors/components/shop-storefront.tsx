@@ -75,7 +75,7 @@ export function ShopStorefront({
                           ? "warning"
                           : "success"
                     }
-                    className="bg-white/95"
+                    className="bg-surface/95 text-ink"
                   >
                     {availabilityLabel}
                   </Badge>

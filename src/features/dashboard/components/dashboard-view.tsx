@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "@/features/auth/context/auth-provider";
+import { ThemeToggle } from "@/features/theme/theme-toggle";
 import {
   DASHBOARD_NAV,
   DASHBOARD_ROLES,
@@ -491,6 +492,7 @@ export function DashboardView() {
               </div>
 
               <div className="flex items-center gap-2 sm:gap-3">
+                <ThemeToggle />
                 <label className="hidden h-10 w-48 items-center gap-2 rounded-xl border border-border bg-canvas px-3 xl:flex">
                   <Icon name="grid" className="h-4 w-4 text-ink-subtle" />
                   <span className="sr-only">Search dashboard data</span>
@@ -1170,11 +1172,13 @@ function AddProductForm({
               className={inputClass}
             >
               <option value="">Select a category</option>
-              <option>Fresh produce</option>
-              <option>Bakery & bread</option>
-              <option>Dairy & eggs</option>
-              <option>Pantry staples</option>
-              <option>Meat & seafood</option>
+              <option>Fresh vegetables</option>
+              <option>Rice & grains</option>
+              <option>Lentils & pulses</option>
+              <option>Fish & meat</option>
+              <option>Eggs & dairy</option>
+              <option>Oil & spices</option>
+              <option>Local fruits</option>
             </select>
           </div>
           <div>
@@ -1383,7 +1387,7 @@ function ProfilePanel({
         <button
           type="button"
           onClick={() => onAction("Profile editing is not connected in this demo.")}
-          className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-canvas hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           Edit profile
         </button>

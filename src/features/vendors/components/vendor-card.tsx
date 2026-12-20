@@ -10,12 +10,12 @@ import type { Vendor, VendorCategory } from "@/types";
 import { TARGET_DELIVERY_MINUTES } from "../utils/shop-discovery";
 
 const CATEGORY_LABELS: Record<VendorCategory, string> = {
-  "organic-grocer": "Organic grocer",
-  bakery: "Bakery",
-  "butcher-seafood": "Butcher & seafood",
-  "dairy-creamery": "Dairy & creamery",
-  "pantry-specialty": "Specialty pantry",
-  "farmers-stand": "Farmers' market",
+  "organic-grocer": "Grocery store",
+  bakery: "Bakery & snacks",
+  "butcher-seafood": "Fish & meat market",
+  "dairy-creamery": "Dairy & eggs",
+  "pantry-specialty": "General store",
+  "farmers-stand": "Local bazar",
 };
 
 export interface VendorCardProps {
@@ -58,7 +58,7 @@ export function VendorCard({
         <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
           <Badge
             variant={availabilityVariant}
-            className="bg-white/95 shadow-sm"
+            className="bg-surface/95 text-ink shadow-sm"
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${vendor.status === "open" ? "bg-success" : vendor.status === "closing-soon" ? "bg-warning" : "bg-ink-subtle"}`}
@@ -81,7 +81,7 @@ export function VendorCard({
         {vendor.isExpress && (
           <Badge
             variant="accent"
-            className="absolute bottom-3 left-3 bg-white/95 shadow-sm"
+            className="absolute bottom-3 left-3 bg-surface/95 text-ink shadow-sm"
           >
             QuickBasket Express
           </Badge>
@@ -131,7 +131,7 @@ export function VendorCard({
 
         <Link
           href={ROUTES.storeDetail(vendor.slug)}
-          className="mt-auto inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-white transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          className="mt-auto inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
         >
           View Shop
         </Link>

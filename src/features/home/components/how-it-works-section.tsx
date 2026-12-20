@@ -57,7 +57,7 @@ export function HowItWorksSection() {
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-white font-mono">
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-bold text-canvas font-mono">
                     {item.step}
                   </span>
                   <Badge variant="outline" size="sm">

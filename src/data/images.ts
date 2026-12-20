@@ -8,6 +8,7 @@ export const GROCERY_IMAGES = {
   fish: unsplashImage("photo-1519708227418-c8fd9a32b7a2", 900),
   fruit: unsplashImage("photo-1610832958506-aa56368176cf", 900),
   eggs: unsplashImage("photo-1518569656558-1f25e69d93d7", 900),
+  bakery: unsplashImage("photo-1509440159596-0249088772ff", 900),
   chicken: unsplashImage("photo-1604503468506-a8da13d82791", 900),
   milk: unsplashImage("photo-1550583724-b2692b85b150", 900),
   oil: unsplashImage("photo-1474979266404-7eaacbcd87c5", 900),

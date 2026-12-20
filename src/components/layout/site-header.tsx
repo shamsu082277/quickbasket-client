@@ -122,10 +122,10 @@ export function SiteHeader() {
           </button>
 
           <Link
-            href={user ? ROUTES.profile : ROUTES.login}
+            href={user ? ROUTES.dashboard : ROUTES.login}
             className="hidden h-9 items-center rounded-lg border border-border bg-surface px-3.5 text-sm font-medium text-ink transition-colors hover:border-primary/40 hover:bg-primary-soft/40 sm:inline-flex"
           >
-            {user ? "My account" : "Sign in"}
+            {user ? "Dashboard" : "Sign in"}
           </Link>
           <Link
             href={ROUTES.cart}

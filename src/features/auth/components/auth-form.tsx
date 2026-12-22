@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Badge, Button, Card, Container, Input, Section, SiteFooter, SiteHeader } from "@/components";
 import { ROUTES } from "@/constants";
 import {
@@ -10,18 +10,108 @@ import {
   type AccountRole,
   type AuthResult,
 } from "@/features/auth/context/auth-provider";
+import { env } from "@/lib";
+
+interface GoogleCredentialResponse {
+  credential: string;
+  select_by?: string;
+}
+
+interface GoogleAccountsId {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: GoogleCredentialResponse) => void;
+    auto_select?: boolean;
+  }) => void;
+  renderButton: (
+    element: HTMLElement,
+    config: { theme: string; size: string; shape: string; text: string; width: number },
+  ) => void;
+  cancel: () => void;
+}
+
+declare global {
+  interface Window {
+    google?: { accounts?: { id?: GoogleAccountsId } };
+  }
+}
 
 type AuthMode = "login" | "register";
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
-  const { login, register } = useAuth();
+  const { login, googleLogin, register } = useAuth();
   const router = useRouter();
+  const googleButtonRef = useRef<HTMLDivElement>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Exclude<AccountRole, "admin">>("customer");
   const [feedback, setFeedback] = useState<AuthResult | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (mode !== "login" || !env.googleClientId || !googleButtonRef.current) return;
+
+    const initializeGoogle = () => {
+      const googleId = window.google?.accounts?.id;
+      if (!googleId || !googleButtonRef.current) return;
+      googleId.initialize({
+        client_id: env.googleClientId,
+        callback: async (response) => {
+          setGoogleLoading(true);
+          try {
+            const result = await googleLogin(response.credential);
+            setFeedback(result);
+            if (result.ok) {
+              const requestedPath = new URLSearchParams(window.location.search).get("next");
+              if (requestedPath) {
+                try {
+                  const target = new URL(requestedPath, window.location.origin);
+                  if (
+                    target.origin === window.location.origin &&
+                    target.pathname !== ROUTES.login &&
+                    target.pathname !== ROUTES.register
+                  ) {
+                    router.replace(`${target.pathname}${target.search}${target.hash}`);
+                    return;
+                  }
+                } catch {
+                  // Fall through to the role dashboard.
+                }
+              }
+              router.replace(ROUTES.dashboard);
+            }
+          } finally {
+            setGoogleLoading(false);
+          }
+        },
+      });
+      googleId.renderButton(googleButtonRef.current, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        text: "continue_with",
+        width: Math.min(googleButtonRef.current.offsetWidth || 360, 420),
+      });
+    };
+
+    const existingScript = document.querySelector<HTMLScriptElement>(
+      'script[src="https://accounts.google.com/gsi/client"]',
+    );
+    if (existingScript) {
+      if (window.google?.accounts?.id) initializeGoogle();
+      else existingScript.addEventListener("load", initializeGoogle, { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = initializeGoogle;
+    document.head.appendChild(script);
+  }, [googleLogin, mode, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -94,6 +184,26 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                     >
                       Go to profile
                     </Link>
+                  )}
+
+                  {!isRegister && env.googleClientId && (
+                    <div className="space-y-3">
+                      <div
+                        ref={googleButtonRef}
+                        aria-busy={googleLoading}
+                        className="flex min-h-11 justify-center overflow-hidden rounded-xl"
+                      />
+                      {googleLoading && (
+                        <p role="status" className="text-center text-xs text-ink-muted">
+                          Signing in with Google...
+                        </p>
+                      )}
+                      <div className="flex items-center gap-3">
+                        <span className="h-px flex-1 bg-border" />
+                        <span className="text-xs text-ink-subtle">or sign in with email</span>
+                        <span className="h-px flex-1 bg-border" />
+                      </div>
+                    </div>
                   )}
                 </div>
               )}

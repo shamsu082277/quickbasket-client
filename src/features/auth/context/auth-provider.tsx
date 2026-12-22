@@ -44,6 +44,7 @@ export interface AuthContextValue {
   user: AuthUser | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<AuthResult>;
+  googleLogin: (credential: string) => Promise<AuthResult>;
   register: (input: RegisterInput) => Promise<AuthResult>;
   logout: () => Promise<void>;
   updateProfile: (input: { name?: string; email?: string }) => Promise<AuthResult>;
@@ -122,6 +123,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const googleLogin = useCallback(async (credential: string): Promise<AuthResult> => {
+    try {
+      const result = await authApi.googleLogin(credential);
+      if (!result.accessToken) {
+        clearAccessToken();
+        return { ok: false, message: "Google sign-in did not return a valid session." };
+      }
+      setAccessToken(result.accessToken);
+      setUser(mapUser(result.user));
+      return { ok: true, message: "You’re signed in with Google." };
+    } catch (error) {
+      return {
+        ok: false,
+        message: errorMessage(error, "Unable to sign in with Google."),
+      };
+    }
+  }, []);
+
   const register = useCallback(async (input: RegisterInput): Promise<AuthResult> => {
     try {
       const result = await authApi.register({
@@ -177,8 +196,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ user, isLoading, login, register, logout, updateProfile }),
-    [user, isLoading, login, register, logout, updateProfile],
+    () => ({ user, isLoading, login, googleLogin, register, logout, updateProfile }),
+    [user, isLoading, login, googleLogin, register, logout, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

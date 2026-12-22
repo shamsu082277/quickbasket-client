@@ -34,6 +34,7 @@ export interface ApiShop {
   id: string;
   name: string;
   description?: string;
+  image?: string;
   address: string;
   city?: string;
   area?: string;
@@ -248,6 +249,11 @@ export const authApi = {
       method: "POST",
       body: { email, password },
     }),
+  googleLogin: (credential: string) =>
+    apiRequest<AuthPayload>("/api/auth/google", {
+      method: "POST",
+      body: { credential },
+    }),
   register: (input: { name: string; email: string; password: string; role: RegistrationRole }) =>
     apiRequest<AuthPayload>("/api/auth/register", {
       method: "POST",
@@ -292,6 +298,7 @@ export const shopApi = {
   create: (input: {
     name: string;
     description?: string;
+    image?: string;
     address: string;
     city?: string;
     area?: string;

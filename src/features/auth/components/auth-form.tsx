@@ -148,6 +148,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   const isRegister = mode === "register";
 
+  function handleGoogleSetupMessage() {
+    setFeedback({
+      ok: false,
+      message:
+        "Google login is not configured yet. Add the Google OAuth Web client ID to the frontend and backend environment files.",
+    });
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
@@ -186,25 +194,49 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                     </Link>
                   )}
 
-                  {!isRegister && env.googleClientId && (
-                    <div className="space-y-3">
-                      <div
-                        ref={googleButtonRef}
-                        aria-busy={googleLoading}
-                        className="flex min-h-11 justify-center overflow-hidden rounded-xl"
-                      />
-                      {googleLoading && (
-                        <p role="status" className="text-center text-xs text-ink-muted">
-                          Signing in with Google...
-                        </p>
-                      )}
-                      <div className="flex items-center gap-3">
-                        <span className="h-px flex-1 bg-border" />
-                        <span className="text-xs text-ink-subtle">or sign in with email</span>
-                        <span className="h-px flex-1 bg-border" />
-                      </div>
-                    </div>
+                </div>
+              )}
+
+              {!isRegister && (
+                <div className="space-y-3">
+                  {env.googleClientId ? (
+                    <div
+                      ref={googleButtonRef}
+                      aria-busy={googleLoading}
+                      className="flex min-h-11 justify-center overflow-hidden rounded-xl"
+                    />
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      fullWidth
+                      size="lg"
+                      onClick={handleGoogleSetupMessage}
+                      disabled={googleLoading}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className="h-5 w-5"
+                      >
+                        <path fill="#4285F4" d="M21.35 12.2c0-.74-.07-1.45-.19-2.13H12v4.03h5.24a4.48 4.48 0 0 1-1.94 2.94v3h3.14c1.84-1.69 2.91-4.18 2.91-7.84Z" />
+                        <path fill="#34A853" d="M12 21.75c2.63 0 4.84-.87 6.45-2.36l-3.15-2.44c-.87.58-1.99.93-3.3.93-2.54 0-4.69-1.72-5.46-4.03H3.28v2.52A9.75 9.75 0 0 0 12 21.75Z" />
+                        <path fill="#FBBC05" d="M6.54 13.85A5.85 5.85 0 0 1 6.24 12c0-.64.11-1.27.3-1.85V7.63H3.28A9.75 9.75 0 0 0 2.25 12c0 1.57.38 3.06 1.03 4.37l3.26-2.52Z" />
+                        <path fill="#EA4335" d="M12 6.12c1.43 0 2.71.49 3.72 1.46l2.79-2.79A9.36 9.36 0 0 0 12 2.25a9.75 9.75 0 0 0-8.72 5.38l3.26 2.52C7.31 7.84 9.46 6.12 12 6.12Z" />
+                      </svg>
+                      Continue with Google
+                    </Button>
                   )}
+                  {googleLoading && (
+                    <p role="status" className="text-center text-xs text-ink-muted">
+                      Signing in with Google...
+                    </p>
+                  )}
+                  <div className="flex items-center gap-3">
+                    <span className="h-px flex-1 bg-border" />
+                    <span className="text-xs text-ink-subtle">or sign in with email</span>
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
                 </div>
               )}
 

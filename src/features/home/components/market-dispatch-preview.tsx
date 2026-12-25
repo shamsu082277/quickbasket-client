@@ -41,7 +41,7 @@ export function MarketDispatchPreview({
         >
           {location.serviceable
             ? (location.zone?.etaWindow ?? "Local window")
-            : "Outside radius"}
+            : "No service yet"}
         </Badge>
       </div>
 
@@ -89,9 +89,9 @@ export function MarketDispatchPreview({
               No active courier route for this location yet
             </p>
             <p className="mt-1">
-              We don’t currently have participating neighborhood grocers within
-              range of {location.displayAddress}. Select another city, town,
-              village, or rural route to preview local shops.
+              We don’t currently have participating neighborhood grocers serving{" "}
+              {location.displayAddress}. Select another city, town, village, or
+              rural route to preview local shops.
             </p>
           </div>
         )}

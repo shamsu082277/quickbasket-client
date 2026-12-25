@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Badge, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
-import { ROUTES } from "@/constants";
+import { APP_CONFIG, ROUTES } from "@/constants";
 import { GROCERY_IMAGES } from "@/data/images";
 import { useCart } from "@/features/cart/context/cart-provider";
 import { formatCurrency } from "@/lib";
@@ -148,16 +148,20 @@ export function CartPageView() {
                       </div>
                     )}
                     <div className="flex justify-between gap-3 text-ink-muted">
-                      <span>Delivery</span>
-                      <span className="font-medium text-ink">Calculated at checkout</span>
+                      <span>Delivery (Fixed anywhere)</span>
+                      <span className="font-medium tabular-nums text-ink">
+                        {formatCurrency(APP_CONFIG.fixedDeliveryFeeBdt * 100)}
+                      </span>
                     </div>
                     <p className="text-xs leading-relaxed text-ink-subtle">
-                      The server calculates delivery charges from your saved address and the shop location.
+                      Flat ৳{APP_CONFIG.fixedDeliveryFeeBdt} delivery fee applies anywhere.
                     </p>
                   </div>
                   <div className="flex justify-between gap-3 font-display text-base font-bold text-ink">
-                    <span>Items total</span>
-                    <span className="tabular-nums">{formatCurrency(totalCents)}</span>
+                    <span>Total</span>
+                    <span className="tabular-nums">
+                      {formatCurrency(totalCents + APP_CONFIG.fixedDeliveryFeeBdt * 100)}
+                    </span>
                   </div>
                   {error && <p role="alert" className="text-xs text-danger">{error}</p>}
                   <Link

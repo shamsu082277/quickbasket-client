@@ -3,18 +3,15 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button, Card, Container, Input, Section, SiteFooter, SiteHeader } from "@/components";
-import { ROUTES } from "@/constants";
+import { APP_CONFIG, ROUTES } from "@/constants";
 import { useAuth } from "@/features/auth/context/auth-provider";
 import { useCart } from "@/features/cart/context/cart-provider";
 import { useDeliveryLocation } from "@/features/location/context/location-provider";
 import {
   addressApi,
-  calculateDistanceKm,
   orderApi,
   paymentApi,
-  shopApi,
   type ApiAddress,
-  type ApiShop,
   type CheckoutResult,
 } from "@/services";
 import { formatCurrency } from "@/lib";
@@ -37,7 +34,6 @@ export function CheckoutView() {
   const { items, shopId, subtotalCents, discountCents, totalCents, isLoading: cartLoading, refreshCart } = useCart();
   const { selectedLocation, addSavedAddress } = useDeliveryLocation();
   const coordinates = selectedLocation.coordinates ?? selectedLocation.zone?.coordinates;
-  const [cartShop, setCartShop] = useState<ApiShop | null>(null);
   const [addresses, setAddresses] = useState<ApiAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [contactNumber, setContactNumber] = useState("");
@@ -61,25 +57,6 @@ export function CheckoutView() {
   const [error, setError] = useState("");
   const [completedOrder, setCompletedOrder] = useState<CheckoutResult | null>(null);
   const idempotencyKey = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!shopId) {
-      setCartShop(null);
-      return;
-    }
-    let active = true;
-    shopApi
-      .get(shopId)
-      .then((loadedShop) => {
-        if (active) setCartShop(loadedShop);
-      })
-      .catch(() => {
-        if (active) setCartShop(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [shopId]);
 
   useEffect(() => {
     let active = true;
@@ -148,29 +125,7 @@ export function CheckoutView() {
     [addresses, selectedAddressId],
   );
 
-  const activeDistanceKm = useMemo(() => {
-    if (!cartShop) return null;
-    const targetCoords =
-      newAddress || addresses.length === 0
-        ? coordinates
-        : selectedAddress?.location
-          ? {
-              lat: selectedAddress.location.coordinates[1],
-              lng: selectedAddress.location.coordinates[0],
-            }
-          : undefined;
-    if (!targetCoords) return null;
-    const [shopLng, shopLat] = cartShop.location.coordinates;
-    return calculateDistanceKm({ lat: shopLat, lng: shopLng }, targetCoords);
-  }, [addresses.length, cartShop, coordinates, newAddress, selectedAddress]);
-
-  const isOutOfDeliveryRange =
-    activeDistanceKm !== null && activeDistanceKm > 50;
-
-  const estimatedDeliveryFeeCents =
-    activeDistanceKm !== null && !isOutOfDeliveryRange
-      ? Math.round(30 + activeDistanceKm * 1.4 * 5) * 100
-      : null;
+  const deliveryFeeCents = APP_CONFIG.fixedDeliveryFeeBdt * 100;
 
   function getOrCreateCheckoutKey(): string {
     if (idempotencyKey.current) return idempotencyKey.current;
@@ -266,12 +221,6 @@ export function CheckoutView() {
         setAddresses((current) => [savedAddress, ...current]);
         setSelectedAddressId(savedAddress.id);
         addSavedAddress(savedAddress);
-      }
-
-      if (isOutOfDeliveryRange && activeDistanceKm !== null) {
-        throw new Error(
-          `The selected delivery address is ${Math.round(activeDistanceKm)} km away from ${cartShop?.name ?? "the shop"}, which is outside the 50 km delivery radius. Select or create an address closer to the shop.`,
-        );
       }
 
       const result = await orderApi.checkout({
@@ -435,11 +384,6 @@ export function CheckoutView() {
                         This saved address has no coordinates. Add a new address after selecting your delivery location.
                       </p>
                     )}
-                    {isOutOfDeliveryRange && activeDistanceKm !== null && (
-                      <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
-                        This address is {Math.round(activeDistanceKm).toLocaleString()} km from {cartShop?.name ?? "the shop"} (outside the 50 km delivery area). Select a nearby address or update your delivery location on the home page.
-                      </p>
-                    )}
                   </Card>
 
                   <Card variant="muted" className="space-y-3">
@@ -466,16 +410,16 @@ export function CheckoutView() {
                     <div className="flex justify-between gap-3 text-ink-muted"><span>Subtotal</span><span>{formatCurrency(subtotalCents)}</span></div>
                     {discountCents > 0 && <div className="flex justify-between gap-3 text-success"><span>Discount</span><span>−{formatCurrency(discountCents)}</span></div>}
                     <div className="flex justify-between gap-3 text-ink-muted">
-                      <span>Estimated delivery{activeDistanceKm !== null && !isOutOfDeliveryRange ? ` (${activeDistanceKm.toFixed(1)} km)` : ""}</span>
-                      <span>{estimatedDeliveryFeeCents !== null ? formatCurrency(estimatedDeliveryFeeCents) : "Confirmed by server"}</span>
+                      <span>Delivery (Fixed anywhere)</span>
+                      <span>{formatCurrency(deliveryFeeCents)}</span>
                     </div>
                     <div className="flex justify-between gap-3 font-bold text-ink">
-                      <span>{estimatedDeliveryFeeCents !== null ? "Estimated total" : "Items total"}</span>
-                      <span>{formatCurrency(totalCents + (estimatedDeliveryFeeCents ?? 0))}</span>
+                      <span>Total</span>
+                      <span>{formatCurrency(totalCents + deliveryFeeCents)}</span>
                     </div>
                   </div>
                   {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-                  <Button type="submit" fullWidth size="lg" disabled={isSubmitting || isOutOfDeliveryRange || (!selectedAddress?.location && !newAddress && addresses.length > 0)}>
+                  <Button type="submit" fullWidth size="lg" disabled={isSubmitting || (!selectedAddress?.location && !newAddress && addresses.length > 0)}>
                     {isSubmitting ? "Placing order..." : "Place order"}
                   </Button>
                   <p className="text-xs leading-relaxed text-ink-subtle">

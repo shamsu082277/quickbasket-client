@@ -3,7 +3,7 @@ export const APP_CONFIG = {
   maxSearchQueryLength: 80,
   searchDebounceMs: 250,
   requestTimeoutMs: 10000,
-  defaultDeliveryRadiusKm: 8,
+  fixedDeliveryFeeBdt: 100,
   storageKeys: {
     deliveryZone: "qb_delivery_zone",
     deliveryLocation: "qb_delivery_location",

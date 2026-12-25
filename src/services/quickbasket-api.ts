@@ -57,7 +57,6 @@ export interface ApiShop {
 }
 
 export interface NearbyShopsResponse {
-  searchRadiusKm: number;
   requestedAvailability: string;
   shops: ApiShop[];
   eligibleShops: ApiShop[];
@@ -289,9 +288,9 @@ export const categoryApi = {
 };
 
 export const shopApi = {
-  nearby: (latitude: number, longitude: number, radiusKm = 10, categoryId?: string) =>
+  nearby: (latitude: number, longitude: number, categoryId?: string) =>
     apiRequest<NearbyShopsResponse>("/api/shops/nearby", {
-      params: { latitude, longitude, radiusKm, categoryId },
+      params: { latitude, longitude, categoryId },
     }),
   get: (shopId: string) => apiRequest<ApiShop>(`/api/shops/${shopId}`),
   mine: () => apiRequest<ApiShop[]>("/api/shops/mine"),

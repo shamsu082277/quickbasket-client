@@ -11,7 +11,6 @@ export const MOCK_DELIVERY_ZONES: DeliveryZone[] = [
     summary: "Neighborhood bazaars, family grocery shops and fresh produce",
     serviceable: true,
     coordinates: { lat: 23.9226, lng: 90.7177 },
-    radiusKm: 8,
   },
   {
     id: "zone-dhaka",
@@ -23,7 +22,6 @@ export const MOCK_DELIVERY_ZONES: DeliveryZone[] = [
     summary: "Daily groceries and fresh market shops around Dhanmondi",
     serviceable: true,
     coordinates: { lat: 23.7461, lng: 90.3742 },
-    radiusKm: 9,
   },
   {
     id: "zone-gazipur",
@@ -35,7 +33,6 @@ export const MOCK_DELIVERY_ZONES: DeliveryZone[] = [
     summary: "Local general stores and fresh bazar essentials",
     serviceable: true,
     coordinates: { lat: 23.8988, lng: 90.402 },
-    radiusKm: 10,
   },
   {
     id: "zone-narayanganj",
@@ -47,7 +44,6 @@ export const MOCK_DELIVERY_ZONES: DeliveryZone[] = [
     summary: "Fresh dairy, eggs and neighborhood grocery delivery",
     serviceable: true,
     coordinates: { lat: 23.6238, lng: 90.5 },
-    radiusKm: 8,
   },
   {
     id: "zone-cumilla",
@@ -59,7 +55,6 @@ export const MOCK_DELIVERY_ZONES: DeliveryZone[] = [
     summary: "Seasonal fruit and fresh vegetables from Cumilla markets",
     serviceable: true,
     coordinates: { lat: 23.4607, lng: 91.1809 },
-    radiusKm: 9,
   },
   {
     id: "zone-chattogram",
@@ -71,7 +66,6 @@ export const MOCK_DELIVERY_ZONES: DeliveryZone[] = [
     summary: "Fresh fish markets and everyday neighborhood groceries",
     serviceable: true,
     coordinates: { lat: 22.3569, lng: 91.7832 },
-    radiusKm: 10,
   },
   {
     id: "zone-sylhet",
@@ -83,6 +77,5 @@ export const MOCK_DELIVERY_ZONES: DeliveryZone[] = [
     summary: "QuickBasket delivery partners are joining this area soon",
     serviceable: false,
     coordinates: { lat: 24.8949, lng: 91.8687 },
-    radiusKm: 8,
   },
 ];

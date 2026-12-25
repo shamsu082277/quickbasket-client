@@ -27,7 +27,6 @@ export interface DeliveryZone {
   summary: string;
   serviceable: boolean;
   coordinates: Coordinates;
-  radiusKm: number;
 }
 
 export interface SelectedDeliveryLocation {

@@ -1,6 +1,5 @@
 import type { SelectedDeliveryLocation, Vendor } from "@/types";
 
-export const DEFAULT_DISCOVERY_RADIUS_KM = 10;
 export const TARGET_DELIVERY_MINUTES = 30;
 
 export interface NearbyShop {
@@ -11,7 +10,6 @@ export interface NearbyShop {
 export function getNearbyShops(
   vendors: Vendor[],
   location: SelectedDeliveryLocation,
-  radiusKm = DEFAULT_DISCOVERY_RADIUS_KM,
   targetMinutes = TARGET_DELIVERY_MINUTES,
 ): NearbyShop[] {
   if (!location.serviceable || !location.zone) {
@@ -23,8 +21,7 @@ export function getNearbyShops(
   return vendors
     .filter(
       (vendor) =>
-        vendor.eligibleZoneIds?.includes(zoneId) === true &&
-        (vendor.distanceKm ?? Number.POSITIVE_INFINITY) <= radiusKm,
+        vendor.eligibleZoneIds?.includes(zoneId) === true,
     )
     .map((vendor) => ({
       vendor,

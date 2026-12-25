@@ -9,7 +9,6 @@ export interface VendorQueryParams {
   featuredOnly?: boolean;
   latitude?: number;
   longitude?: number;
-  radiusKm?: number;
   categoryId?: string;
 }
 
@@ -48,11 +47,9 @@ export async function getNearbyVendors(
   const result = await shopApi.nearby(
     params.latitude,
     params.longitude,
-    params.radiusKm ?? 10,
     params.categoryId,
   );
-  const shops = result.eligibleShops.length > 0 ? result.eligibleShops : result.alternatives;
-  return shops.map(mapShop);
+  return result.shops.map(mapShop);
 }
 
 export async function getVendorBySlug(

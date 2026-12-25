@@ -24,7 +24,6 @@ import {
   useDeliveryLocation,
 } from "@/features/location";
 import {
-  DEFAULT_DISCOVERY_RADIUS_KM,
   TARGET_DELIVERY_MINUTES,
   VendorCard,
 } from "@/features/vendors";
@@ -148,7 +147,6 @@ export function HomeStorefront({
     getNearbyVendors({
       latitude: coordinates.lat,
       longitude: coordinates.lng,
-      radiusKm: DEFAULT_DISCOVERY_RADIUS_KM,
     })
       .then((shops) => {
         if (active) setNearbyVendors(shops);
@@ -302,7 +300,7 @@ export function HomeStorefront({
                 zoneLabel={
                   selectedLocation.serviceable
                     ? `${selectedLocation.localityName} • ${selectedLocation.zone?.etaWindow ?? ""}`
-                    : `${selectedLocation.localityName} • Outside current radius`
+                    : `${selectedLocation.localityName} • No service yet`
                 }
               />
               <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
@@ -427,8 +425,8 @@ export function HomeStorefront({
                 </h2>
                 <p className="text-sm text-ink-muted">
                   {nearbyShops.length > 0
-                    ? `Browse shops within ${DEFAULT_DISCOVERY_RADIUS_KM} km. The closest stores meeting our ${TARGET_DELIVERY_MINUTES}-minute delivery target appear first.`
-                    : `No nearby shops found within ${DEFAULT_DISCOVERY_RADIUS_KM} km for this delivery location. Try another area to discover local stores.`}
+                    ? `Delivery-time estimates are shown for every shop; distance does not prevent ordering.`
+                    : "No shops were found for this delivery location. Try another area to discover local stores."}
                 </p>
               </div>
 
@@ -475,8 +473,7 @@ export function HomeStorefront({
                   </h3>
                   <p className="max-w-xl text-sm text-ink-muted">
                     QuickBasket is growing its local network. Choose a different
-                    delivery location to check for shops within the{" "}
-                    {DEFAULT_DISCOVERY_RADIUS_KM} km discovery radius.
+                    delivery location to check for available shops.
                   </p>
                 </div>
                 <Button variant="primary" onClick={openLocationModal}>

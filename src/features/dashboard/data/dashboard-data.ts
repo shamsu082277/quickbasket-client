@@ -12,6 +12,7 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
     { label: "Manage store managers", icon: "store-users" },
     { label: "Manage shops", icon: "store" },
     { label: "Manage categories", icon: "category" },
+    { label: "Manage orders", icon: "receipt" },
     { label: "Manage transactions", icon: "receipt" },
     { label: "Profile", icon: "user" },
   ],
@@ -27,6 +28,7 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
   customer: [
     { label: "Overview", icon: "grid" },
     { label: "My Orders", icon: "receipt" },
+    { label: "Payments", icon: "receipt" },
     { label: "Cart", icon: "cart" },
     { label: "Profile", icon: "user" },
   ],

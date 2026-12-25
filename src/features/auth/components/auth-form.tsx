@@ -11,6 +11,7 @@ import {
   type AuthResult,
 } from "@/features/auth/context/auth-provider";
 import { env } from "@/lib";
+import { useToast } from "@/features/notifications";
 
 interface GoogleCredentialResponse {
   credential: string;
@@ -33,6 +34,7 @@ interface GoogleAccountsId {
 declare global {
   interface Window {
     google?: { accounts?: { id?: GoogleAccountsId } };
+    __quickbasketGoogleInitialized?: boolean;
   }
 }
 
@@ -41,6 +43,7 @@ type AuthMode = "login" | "register";
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const { login, googleLogin, register } = useAuth();
   const router = useRouter();
+  const notifications = useToast();
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [name, setName] = useState("");
@@ -52,6 +55,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   useEffect(() => {
     if (mode !== "login" || !env.googleClientId || !googleButtonRef.current) return;
+    if (window.__quickbasketGoogleInitialized) return;
 
     const initializeGoogle = () => {
       const googleId = window.google?.accounts?.id;
@@ -63,6 +67,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           try {
             const result = await googleLogin(response.credential);
             setFeedback(result);
+            notifications[result.ok ? "success" : "error"](result.message);
             if (result.ok) {
               const requestedPath = new URLSearchParams(window.location.search).get("next");
               if (requestedPath) {
@@ -94,6 +99,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         text: "continue_with",
         width: Math.min(googleButtonRef.current.offsetWidth || 360, 420),
       });
+      window.__quickbasketGoogleInitialized = true;
     };
 
     const existingScript = document.querySelector<HTMLScriptElement>(
@@ -111,7 +117,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     script.defer = true;
     script.onload = initializeGoogle;
     document.head.appendChild(script);
-  }, [googleLogin, mode, router]);
+  }, [googleLogin, mode, notifications, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -122,6 +128,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           ? await login(email, password)
           : await register({ name, email, password, role });
       setFeedback(result);
+      notifications[result.ok ? "success" : "error"](result.message);
       if (mode === "login" && result.ok) {
         const requestedPath = new URLSearchParams(window.location.search).get("next");
         let destination: string = ROUTES.dashboard;

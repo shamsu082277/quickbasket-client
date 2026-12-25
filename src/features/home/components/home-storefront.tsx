@@ -32,7 +32,7 @@ import type { Category, Product, Vendor } from "@/types";
 import { GROCERY_IMAGES } from "@/data/images";
 import {
   getCategories,
-  getFeaturedProducts,
+  getFeaturedProductPage,
   getNearbyVendors,
 } from "@/services";
 import { DeliveryBenefitsSection } from "./delivery-benefits-section";
@@ -66,6 +66,16 @@ export function HomeStorefront({
   >(null);
   const [liveCategories, setLiveCategories] = useState(categories);
   const [liveProducts, setLiveProducts] = useState(products);
+  const [productPage, setProductPage] = useState(1);
+  const [productSort, setProductSort] = useState<"recommended" | "newest" | "price_asc" | "price_desc" | "name_asc" | "name_desc" | "popularity">("recommended");
+  const [productPagination, setProductPagination] = useState({
+    currentPage: 1,
+    totalPages: 1,
+    totalProducts: products.length,
+    limit: 9,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
   const [nearbyVendors, setNearbyVendors] = useState(vendors);
@@ -74,11 +84,10 @@ export function HomeStorefront({
 
   useEffect(() => {
     let active = true;
-    Promise.all([getCategories(), getFeaturedProducts()])
-      .then(([nextCategories, nextProducts]) => {
+    getCategories()
+      .then((nextCategories) => {
         if (active) {
           setLiveCategories(nextCategories);
-          setLiveProducts(nextProducts);
           setCatalogError("");
         }
       })
@@ -99,6 +108,32 @@ export function HomeStorefront({
       active = false;
     };
   }, [categories, products]);
+
+  useEffect(() => {
+    let active = true;
+    setCatalogLoading(true);
+    setCatalogError("");
+    const categoryId = selectedCategorySlug
+      ? liveCategories.find((category) => category.slug === selectedCategorySlug)?.id
+      : undefined;
+    getFeaturedProductPage(productPage, 9, categoryId, productSort)
+      .then((result) => {
+        if (!active) return;
+        setLiveProducts(result.products);
+        setProductPagination(result.pagination);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setLiveProducts([]);
+        setCatalogError(error instanceof Error ? error.message : "The catalogue could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [liveCategories, productPage, productSort, selectedCategorySlug]);
 
   useEffect(() => {
     const coordinates = selectedLocation.coordinates ?? selectedLocation.zone?.coordinates;
@@ -472,7 +507,10 @@ export function HomeStorefront({
               >
                 <button
                   type="button"
-                  onClick={() => setSelectedCategorySlug(null)}
+                  onClick={() => {
+                    setSelectedCategorySlug(null);
+                    setProductPage(1);
+                  }}
                   aria-pressed={selectedCategorySlug === null}
                   className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                     selectedCategorySlug === null
@@ -488,7 +526,10 @@ export function HomeStorefront({
                     <button
                       key={category.id}
                       type="button"
-                      onClick={() => setSelectedCategorySlug(category.slug)}
+                      onClick={() => {
+                        setSelectedCategorySlug(category.slug);
+                        setProductPage(1);
+                      }}
                       aria-pressed={isActive}
                       className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                         isActive
@@ -503,6 +544,31 @@ export function HomeStorefront({
               </nav>
             </div>
 
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-ink-muted">
+                {productPagination.totalProducts} live products
+              </p>
+              <label className="flex items-center gap-2 text-sm text-ink-muted">
+                Sort by
+                <select
+                  value={productSort}
+                  onChange={(event) => {
+                    setProductSort(event.currentTarget.value as typeof productSort);
+                    setProductPage(1);
+                  }}
+                  className="h-10 rounded-xl border border-border bg-surface px-3 text-sm text-ink"
+                >
+                  <option value="recommended">Recommended</option>
+                  <option value="newest">Newest first</option>
+                  <option value="price_asc">Price: low to high</option>
+                  <option value="price_desc">Price: high to low</option>
+                  <option value="name_asc">Name: A to Z</option>
+                  <option value="name_desc">Name: Z to A</option>
+                  <option value="popularity">Popularity</option>
+                </select>
+              </label>
+            </div>
+
             {catalogError ? (
               <Card variant="muted" role="alert" className="text-sm text-danger">
                 The live catalogue is unavailable: {catalogError}
@@ -515,7 +581,8 @@ export function HomeStorefront({
                 <span className="sr-only">Loading products</span>
               </div>
             ) : visibleProducts.length ? (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {visibleProducts.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -528,6 +595,35 @@ export function HomeStorefront({
                 />
               ))}
             </div>
+            {productPagination.totalPages > 1 && (
+              <nav aria-label="Product pagination" className="flex flex-wrap items-center justify-center gap-2">
+                <Button variant="outline" size="sm" disabled={!productPagination.hasPreviousPage} onClick={() => setProductPage((page) => Math.max(1, page - 1))}>
+                  Previous
+                </Button>
+                {Array.from({ length: productPagination.totalPages }, (_, index) => index + 1)
+                  .filter((page) => page === 1 || page === productPagination.totalPages || Math.abs(page - productPage) <= 1)
+                  .map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      aria-current={page === productPage ? "page" : undefined}
+                      onClick={() => setProductPage(page)}
+                      className={`h-9 min-w-9 rounded-lg border px-2 text-sm font-semibold ${
+                        page === productPage ? "border-primary bg-primary text-canvas" : "border-border bg-surface text-ink hover:border-primary/40"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                <Button variant="outline" size="sm" disabled={!productPagination.hasNextPage} onClick={() => setProductPage((page) => page + 1)}>
+                  Next
+                </Button>
+                <span className="basis-full text-center text-xs text-ink-subtle">
+                  Page {productPagination.currentPage} of {productPagination.totalPages}
+                </span>
+              </nav>
+            )}
+            </>
             ) : (
               <Card variant="muted" role="status" className="text-sm text-ink-muted">
                 No available products match this category yet.

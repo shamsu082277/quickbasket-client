@@ -7,8 +7,18 @@ import { ROUTES } from "@/constants";
 import { useAuth } from "@/features/auth/context/auth-provider";
 import { useCart } from "@/features/cart/context/cart-provider";
 import { useDeliveryLocation } from "@/features/location/context/location-provider";
-import { addressApi, orderApi, paymentApi, type ApiAddress, type CheckoutResult } from "@/services";
+import {
+  addressApi,
+  calculateDistanceKm,
+  orderApi,
+  paymentApi,
+  shopApi,
+  type ApiAddress,
+  type ApiShop,
+  type CheckoutResult,
+} from "@/services";
 import { formatCurrency } from "@/lib";
+import { useToast } from "@/features/notifications";
 
 interface AddressForm {
   label: string;
@@ -23,9 +33,11 @@ interface AddressForm {
 
 export function CheckoutView() {
   const { user, isLoading: authLoading } = useAuth();
-  const { items, subtotalCents, discountCents, totalCents, isLoading: cartLoading, refreshCart } = useCart();
+  const notifications = useToast();
+  const { items, shopId, subtotalCents, discountCents, totalCents, isLoading: cartLoading, refreshCart } = useCart();
   const { selectedLocation, addSavedAddress } = useDeliveryLocation();
   const coordinates = selectedLocation.coordinates ?? selectedLocation.zone?.coordinates;
+  const [cartShop, setCartShop] = useState<ApiShop | null>(null);
   const [addresses, setAddresses] = useState<ApiAddress[]>([]);
   const [selectedAddressId, setSelectedAddressId] = useState("");
   const [contactNumber, setContactNumber] = useState("");
@@ -45,16 +57,36 @@ export function CheckoutView() {
   });
   const [isLoadingAddresses, setIsLoadingAddresses] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isRetryingPayment, setIsRetryingPayment] = useState(false);
   const [error, setError] = useState("");
   const [completedOrder, setCompletedOrder] = useState<CheckoutResult | null>(null);
   const idempotencyKey = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!shopId) {
+      setCartShop(null);
+      return;
+    }
+    let active = true;
+    shopApi
+      .get(shopId)
+      .then((loadedShop) => {
+        if (active) setCartShop(loadedShop);
+      })
+      .catch(() => {
+        if (active) setCartShop(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [shopId]);
 
   useEffect(() => {
     let active = true;
     paymentApi
       .methods()
       .then((methods) => {
-        if (active) setOnlinePaymentEnabled(methods.sslCommerz);
+        if (active) setOnlinePaymentEnabled(methods.stripe);
       })
       .catch(() => {
         if (active) {
@@ -116,6 +148,77 @@ export function CheckoutView() {
     [addresses, selectedAddressId],
   );
 
+  const activeDistanceKm = useMemo(() => {
+    if (!cartShop) return null;
+    const targetCoords =
+      newAddress || addresses.length === 0
+        ? coordinates
+        : selectedAddress?.location
+          ? {
+              lat: selectedAddress.location.coordinates[1],
+              lng: selectedAddress.location.coordinates[0],
+            }
+          : undefined;
+    if (!targetCoords) return null;
+    const [shopLng, shopLat] = cartShop.location.coordinates;
+    return calculateDistanceKm({ lat: shopLat, lng: shopLng }, targetCoords);
+  }, [addresses.length, cartShop, coordinates, newAddress, selectedAddress]);
+
+  const isOutOfDeliveryRange =
+    activeDistanceKm !== null && activeDistanceKm > 50;
+
+  const estimatedDeliveryFeeCents =
+    activeDistanceKm !== null && !isOutOfDeliveryRange
+      ? Math.round(30 + activeDistanceKm * 1.4 * 5) * 100
+      : null;
+
+  function getOrCreateCheckoutKey(): string {
+    if (idempotencyKey.current) return idempotencyKey.current;
+    const signature = `${shopId ?? "none"}_${items.map((item) => `${item.productId}:${item.quantity}`).join(",")}`;
+    const storageKey = `qb_checkout_idem_${signature}`;
+    if (typeof window !== "undefined") {
+      const existing = window.sessionStorage.getItem(storageKey);
+      if (existing) {
+        idempotencyKey.current = existing;
+        return existing;
+      }
+      const created = crypto.randomUUID();
+      window.sessionStorage.setItem(storageKey, created);
+      idempotencyKey.current = created;
+      return created;
+    }
+    const fallback = crypto.randomUUID();
+    idempotencyKey.current = fallback;
+    return fallback;
+  }
+
+  function clearCheckoutKey() {
+    if (typeof window !== "undefined") {
+      const signature = `${shopId ?? "none"}_${items.map((item) => `${item.productId}:${item.quantity}`).join(",")}`;
+      window.sessionStorage.removeItem(`qb_checkout_idem_${signature}`);
+    }
+    idempotencyKey.current = null;
+  }
+
+  async function handleRetryCardPayment() {
+    if (!completedOrder) return;
+    setError("");
+    setIsRetryingPayment(true);
+    try {
+      const payment = await paymentApi.initiate(completedOrder.order.id);
+      window.location.assign(payment.checkoutUrl);
+    } catch (cause) {
+      const message =
+        cause instanceof Error
+          ? `Online payment could not start: ${cause.message}`
+          : "Online payment could not start.";
+      setError(message);
+      notifications.error(message);
+    } finally {
+      setIsRetryingPayment(false);
+    }
+  }
+
   function updateAddressForm(field: keyof AddressForm, value: string) {
     setAddressForm((current) => ({ ...current, [field]: value }));
   }
@@ -165,13 +268,21 @@ export function CheckoutView() {
         addSavedAddress(savedAddress);
       }
 
+      if (isOutOfDeliveryRange && activeDistanceKm !== null) {
+        throw new Error(
+          `The selected delivery address is ${Math.round(activeDistanceKm)} km away from ${cartShop?.name ?? "the shop"}, which is outside the 50 km delivery radius. Select or create an address closer to the shop.`,
+        );
+      }
+
       const result = await orderApi.checkout({
         addressId,
         contactNumber: contactNumber.trim(),
         paymentMethod,
-        idempotencyKey: idempotencyKey.current ?? (idempotencyKey.current = crypto.randomUUID()),
+        idempotencyKey: getOrCreateCheckoutKey(),
       });
+      clearCheckoutKey();
       setCompletedOrder(result);
+      notifications.success(`Order ${result.order.orderNumber} was placed successfully.`);
       try {
         await refreshCart();
       } catch {
@@ -182,11 +293,11 @@ export function CheckoutView() {
           const payment = await paymentApi.initiate(result.order.id);
           window.location.assign(payment.checkoutUrl);
         } catch (cause) {
-          setError(
-            cause instanceof Error
-              ? `Your order was created, but online payment could not start: ${cause.message}`
-              : "Your order was created, but online payment could not start.",
-          );
+          const message = cause instanceof Error
+            ? `Your order was created, but online payment could not start: ${cause.message}`
+            : "Your order was created, but online payment could not start.";
+          setError(message);
+          notifications.error(message);
         }
       }
     } catch (cause) {
@@ -229,15 +340,28 @@ export function CheckoutView() {
                 <span className="inline-flex rounded-full bg-success-soft px-3 py-1 text-xs font-bold text-success">Order placed</span>
                 <h2 className="font-display text-2xl font-bold text-ink">Thank you for your order</h2>
                 <p className="text-sm text-ink-muted">
-                  Order {completedOrder.order.orderNumber} is {completedOrder.order.status.replaceAll("_", " ")}.                   Payment method: {completedOrder.payment.method === "cash_on_delivery" ? "Cash on Delivery" : "Online payment"}.
+                  Order {completedOrder.order.orderNumber} is {completedOrder.order.status.replaceAll("_", " ")}. Payment method: {completedOrder.payment.method === "cash_on_delivery" ? "Cash on Delivery" : "Online payment"} ({completedOrder.payment.status}).
                 </p>
                 <div className="flex justify-between border-t border-border pt-4 font-semibold text-ink">
                   <span>Order total (including delivery)</span>
                   <span>{formatCurrency(Math.round(completedOrder.order.total * 100))}</span>
                 </div>
-                <Link href="/dashboard" className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas">
-                  View your orders
-                </Link>
+                {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+                <div className="flex flex-wrap gap-3">
+                  {completedOrder.payment.method === "card" && completedOrder.payment.status !== "paid" && (
+                    <Button
+                      type="button"
+                      variant="primary"
+                      onClick={() => void handleRetryCardPayment()}
+                      disabled={isRetryingPayment}
+                    >
+                      {isRetryingPayment ? "Opening Stripe..." : "Retry Stripe payment"}
+                    </Button>
+                  )}
+                  <Link href="/dashboard" className="inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-semibold text-ink hover:bg-surface-muted">
+                    View your orders
+                  </Link>
+                </div>
               </Card>
             ) : items.length === 0 ? (
               <Card variant="muted" className="space-y-4 text-center">
@@ -311,6 +435,11 @@ export function CheckoutView() {
                         This saved address has no coordinates. Add a new address after selecting your delivery location.
                       </p>
                     )}
+                    {isOutOfDeliveryRange && activeDistanceKm !== null && (
+                      <p role="alert" className="rounded-xl border border-danger/30 bg-danger-soft px-3.5 py-2.5 text-sm text-danger">
+                        This address is {Math.round(activeDistanceKm).toLocaleString()} km from {cartShop?.name ?? "the shop"} (outside the 50 km delivery area). Select a nearby address or update your delivery location on the home page.
+                      </p>
+                    )}
                   </Card>
 
                   <Card variant="muted" className="space-y-3">
@@ -322,11 +451,11 @@ export function CheckoutView() {
                     {onlinePaymentEnabled && (
                       <label className="flex items-center gap-2 text-sm text-ink">
                         <input type="radio" name="payment-method" checked={paymentMethod === "card"} onChange={() => setPaymentMethod("card")} className="accent-primary" />
-                        Pay online with SSLCommerz
+                        Pay online with Stripe
                       </label>
                     )}
                     {!onlinePaymentEnabled && (
-                      <p className="text-xs text-ink-subtle">{paymentMethodsError || "Online payment is unavailable until SSLCommerz is configured on the backend."}</p>
+                      <p className="text-xs text-ink-subtle">{paymentMethodsError || "Online payment is unavailable until Stripe is configured for BDT on the backend."}</p>
                     )}
                   </Card>
                 </div>
@@ -336,11 +465,17 @@ export function CheckoutView() {
                   <div className="space-y-3 border-b border-border/70 pb-4 text-sm">
                     <div className="flex justify-between gap-3 text-ink-muted"><span>Subtotal</span><span>{formatCurrency(subtotalCents)}</span></div>
                     {discountCents > 0 && <div className="flex justify-between gap-3 text-success"><span>Discount</span><span>−{formatCurrency(discountCents)}</span></div>}
-                    <div className="flex justify-between gap-3 text-ink-muted"><span>Delivery</span><span>Confirmed by server</span></div>
-                    <div className="flex justify-between gap-3 font-bold text-ink"><span>Items total</span><span>{formatCurrency(totalCents)}</span></div>
+                    <div className="flex justify-between gap-3 text-ink-muted">
+                      <span>Estimated delivery{activeDistanceKm !== null && !isOutOfDeliveryRange ? ` (${activeDistanceKm.toFixed(1)} km)` : ""}</span>
+                      <span>{estimatedDeliveryFeeCents !== null ? formatCurrency(estimatedDeliveryFeeCents) : "Confirmed by server"}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 font-bold text-ink">
+                      <span>{estimatedDeliveryFeeCents !== null ? "Estimated total" : "Items total"}</span>
+                      <span>{formatCurrency(totalCents + (estimatedDeliveryFeeCents ?? 0))}</span>
+                    </div>
                   </div>
                   {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-                  <Button type="submit" fullWidth size="lg" disabled={isSubmitting || !selectedAddress?.location && !newAddress && addresses.length > 0}>
+                  <Button type="submit" fullWidth size="lg" disabled={isSubmitting || isOutOfDeliveryRange || (!selectedAddress?.location && !newAddress && addresses.length > 0)}>
                     {isSubmitting ? "Placing order..." : "Place order"}
                   </Button>
                   <p className="text-xs leading-relaxed text-ink-subtle">

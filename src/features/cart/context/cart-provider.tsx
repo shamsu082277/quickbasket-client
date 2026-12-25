@@ -14,6 +14,7 @@ import { Badge, Button, Card } from "@/components";
 import { useAuth } from "@/features/auth/context/auth-provider";
 import { ROUTES } from "@/constants";
 import { cartApi, type ApiCart } from "@/services";
+import { useToast } from "@/features/notifications";
 import type { CartItem, Product } from "@/types";
 
 export interface CartContextValue {
@@ -56,6 +57,7 @@ function mapCart(cart: ApiCart): CartItem[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user, isLoading: authLoading } = useAuth();
+  const notifications = useToast();
   const [loginReturnTo, setLoginReturnTo] = useState<string>(ROUTES.home);
   const signInHref = `${ROUTES.login}?next=${encodeURIComponent(loginReturnTo)}`;
   const [items, setItems] = useState<CartItem[]>([]);
@@ -129,11 +131,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       try {
         applyCart(await cartApi.add(product.id));
         setError(null);
+        notifications.success(`${product.name} added to your cart.`);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Product could not be added.");
       }
     },
-    [applyCart, shopId, user],
+    [applyCart, notifications, shopId, user],
   );
 
   const changeItemQuantity = useCallback(
@@ -150,11 +153,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
           applyCart(await cartApi.update(productId, nextQuantity));
         }
         setError(null);
+        notifications.success(nextQuantity <= 0 ? "Item removed from your cart." : "Cart quantity updated.");
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Cart could not be updated.");
       }
     },
-    [applyCart, items],
+    [applyCart, items, notifications],
   );
 
   const changeQuantity = useCallback(
@@ -173,11 +177,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       try {
         applyCart(await cartApi.remove(productId));
         setError(null);
+        notifications.success("Item removed from your cart.");
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Cart item could not be removed.");
       }
     },
-    [applyCart],
+    [applyCart, notifications],
   );
 
   const clearCart = useCallback(async () => {
@@ -194,10 +199,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       applyCart(await cartApi.clear());
       setError(null);
       setPendingProduct(null);
+      notifications.success("Cart cleared.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Cart could not be cleared.");
     }
-  }, [applyCart, user]);
+  }, [applyCart, notifications, user]);
 
   const refreshCart = useCallback(async () => {
     if (!user || user.role !== "customer") return;
@@ -211,10 +217,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       applyCart(await cartApi.add(pendingProduct.id));
       setPendingProduct(null);
       setError(null);
+      notifications.success("Cart shop changed. The new shop is now active.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not switch shops.");
     }
-  }, [applyCart, pendingProduct]);
+  }, [applyCart, notifications, pendingProduct]);
 
   const clearError = useCallback(() => setError(null), []);
   const itemCount = useMemo(

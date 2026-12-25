@@ -1,7 +1,7 @@
 import type { SelectedDeliveryLocation, Vendor } from "@/types";
 
 export const DEFAULT_DISCOVERY_RADIUS_KM = 10;
-export const TARGET_DELIVERY_MINUTES = 10;
+export const TARGET_DELIVERY_MINUTES = 30;
 
 export interface NearbyShop {
   vendor: Vendor;

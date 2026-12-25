@@ -178,6 +178,7 @@ export interface ApiOrder {
     | "out_for_delivery"
     | "delivered"
     | "cancelled";
+  paymentStatus?: "pending" | "paid" | "failed" | "cancelled" | "refunded";
   createdAt: string;
 }
 
@@ -226,11 +227,16 @@ export interface AssistantReply {
 export interface ApiPayment {
   id: string;
   orderId: string;
+  orderNumber?: string;
+  orderStatus?: ApiOrder["status"];
   method: ApiOrder["paymentMethod"];
   status: string;
   amount: number;
   currency: string;
   transactionId?: string;
+  attemptsCount?: number;
+  paidAt?: string;
+  createdAt?: string;
 }
 
 export interface PaymentPage {
@@ -324,7 +330,7 @@ export const productApi = {
     q?: string;
     minPrice?: number;
     maxPrice?: number;
-    sortBy?: "newest" | "price_asc" | "price_desc" | "popularity";
+    sortBy?: "recommended" | "newest" | "price_asc" | "price_desc" | "name_asc" | "name_desc" | "popularity";
     page?: number;
     pageSize?: number;
   } = {}) =>
@@ -402,6 +408,8 @@ export const orderApi = {
   }) => apiRequest<CheckoutResult>("/api/orders", { method: "POST", body: input }),
   customerOrders: (page = 1, pageSize = 20) =>
     apiRequest<ApiOrderPage>("/api/orders/me", { params: { page, pageSize } }),
+  adminOrders: (page = 1, pageSize = 100) =>
+    apiRequest<ApiOrderPage>("/api/orders/admin", { params: { page, pageSize } }),
   cancel: (orderId: string) =>
     apiRequest<ApiOrder>(`/api/orders/${orderId}/cancel`, { method: "PATCH" }),
   shopOrders: (shopId: string, page = 1, pageSize = 20) =>
@@ -421,16 +429,27 @@ export const analyticsApi = {
 
 export const paymentApi = {
   methods: () =>
-    apiRequest<{ cashOnDelivery: true; sslCommerz: boolean }>("/api/payments/methods"),
-  myHistory: (page = 1, pageSize = 100) =>
-    apiRequest<PaymentPageResult>("/api/payments/me", { params: { page, pageSize } }),
-  adminHistory: (page = 1, pageSize = 100) =>
-    apiRequest<PaymentPageResult>("/api/payments/admin", { params: { page, pageSize } }),
+    apiRequest<{ cashOnDelivery: true; stripe: boolean }>("/api/payments/methods"),
+  myHistory: (page = 1, pageSize = 100, status?: string) =>
+    apiRequest<PaymentPageResult>("/api/payments/me", {
+      params: { page, pageSize, ...(status ? { status } : {}) },
+    }),
+  adminHistory: (page = 1, pageSize = 100, status?: string) =>
+    apiRequest<PaymentPageResult>("/api/payments/admin", {
+      params: { page, pageSize, ...(status ? { status } : {}) },
+    }),
   initiate: (orderId: string) =>
     apiRequest<PaymentPage>(`/api/payments/orders/${orderId}/initiate`, {
       method: "POST",
       body: {},
     }),
+  cancelSession: (orderId: string) =>
+    apiRequest<ApiPayment>(`/api/payments/orders/${orderId}/cancel`, {
+      method: "POST",
+      body: {},
+    }),
+  statusForOrder: (orderId: string) =>
+    apiRequest<ApiPayment>(`/api/payments/orders/${orderId}/status`),
   verify: (paymentId: string, valId: string) =>
     apiRequest<ApiPayment>(`/api/payments/${paymentId}/verify`, {
       method: "POST",
@@ -443,6 +462,7 @@ export const assistantApi = {
     apiRequest<AssistantReply>("/api/assistant/grocery-recommendations", {
       method: "POST",
       body: { message },
+      timeoutMs: 70_000,
     }),
 };
 

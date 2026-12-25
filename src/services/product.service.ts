@@ -87,6 +87,40 @@ export async function getFeaturedProducts(
   return page.products.map(mapProduct);
 }
 
+export interface FeaturedProductPage {
+  products: Product[];
+  pagination: {
+    currentPage: number;
+    totalPages: number;
+    totalProducts: number;
+    limit: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+  };
+}
+
+export async function getFeaturedProductPage(
+  page = 1,
+  limit = 9,
+  categoryId?: string,
+  sortBy: "recommended" | "newest" | "price_asc" | "price_desc" | "name_asc" | "name_desc" | "popularity" = "recommended",
+): Promise<FeaturedProductPage> {
+  const result = await productApi.list({
+    categoryId,
+    page,
+    pageSize: limit,
+    sortBy,
+  });
+  return {
+    products: result.products.map(mapProduct),
+    pagination: {
+      ...result.pagination,
+      limit,
+      totalProducts: result.pagination.totalProducts ?? 0,
+    },
+  };
+}
+
 export async function searchProducts(query: string): Promise<Product[]> {
   const page = await productApi.list({ q: query, pageSize: 100, sortBy: "popularity" });
   return page.products.map(mapProduct);

@@ -41,7 +41,17 @@ interface DashboardRecord {
   status: string;
   value: string;
   actionLabel?: string;
+  secondaryActionLabel?: string;
 }
+
+const PAYMENT_STATUS_FILTERS = [
+  "all",
+  "pending",
+  "paid",
+  "failed",
+  "cancelled",
+  "refunded",
+] as const;
 
 interface DashboardSnapshot {
   analytics: DashboardData | null;
@@ -101,8 +111,18 @@ function makeRecord(
   status: string,
   value: string,
   actionLabel?: string,
+  secondaryActionLabel?: string,
 ): DashboardRecord {
-  return { id, name, subtitle, detail, status: displayStatus(status), value, actionLabel };
+  return {
+    id,
+    name,
+    subtitle,
+    detail,
+    status: displayStatus(status),
+    value,
+    actionLabel,
+    secondaryActionLabel,
+  };
 }
 
 function recordsForSection(
@@ -163,13 +183,25 @@ function recordsForSection(
         ),
       );
     }
+    if (section === "Manage orders") {
+      return data.orders.map((order) =>
+        makeRecord(
+          order.id,
+          order.orderNumber,
+          `${order.deliveryAddress.recipientName} · ${order.paymentMethod.replaceAll("_", " ")}`,
+          `${order.items.length} items · ${order.deliveryAddress.locality} · Delivery ${formatCurrency(Math.round(order.deliveryFee * 100))}`,
+          `${order.status} · Payment ${order.paymentStatus ?? "pending"}`,
+          formatCurrency(Math.round(order.total * 100)),
+        ),
+      );
+    }
     if (section === "Manage transactions") {
       return data.payments.map((payment) =>
         makeRecord(
           payment.id,
-          payment.transactionId ?? payment.id,
-          `Order ${payment.orderId}`,
-          payment.method,
+          payment.orderNumber ?? payment.transactionId ?? payment.id,
+          `Order status: ${displayStatus(payment.orderStatus ?? "unknown")} · ${payment.method.replaceAll("_", " ")}`,
+          `${payment.attemptsCount ?? 0} attempt(s)${payment.transactionId ? ` · ${payment.transactionId}` : ""}`,
           payment.status,
           formatCurrency(Math.round(payment.amount * 100)),
         ),
@@ -200,7 +232,7 @@ function recordsForSection(
             order.orderNumber,
             order.deliveryAddress.recipientName,
             `${order.items.length} items · ${order.deliveryAddress.locality}`,
-            order.status,
+            `${order.status} · Payment ${order.paymentStatus ?? "pending"}`,
             formatCurrency(Math.round(order.total * 100)),
             NEXT_ORDER_STATUS[order.status] ? "Advance status" : undefined,
           ),
@@ -209,15 +241,41 @@ function recordsForSection(
   }
 
   if (role === "customer" && section === "My Orders") {
-    return data.orders.map((order) =>
-      makeRecord(
+    return data.orders.map((order) => {
+      const paymentStatus = order.paymentStatus ?? "pending";
+      const canPayCard =
+        order.paymentMethod === "card" &&
+        order.status !== "cancelled" &&
+        order.status !== "delivered" &&
+        paymentStatus !== "paid";
+      const canCancel = order.status === "pending" && paymentStatus !== "paid";
+      return makeRecord(
         order.id,
         order.orderNumber,
         order.deliveryAddress.streetAddress,
-        `${order.items.length} items · ${order.deliveryAddress.locality}`,
-        order.status,
+        `${order.items.length} items · ${order.deliveryAddress.locality} · Delivery ${formatCurrency(Math.round(order.deliveryFee * 100))}`,
+        `${order.status} · Payment ${paymentStatus}`,
         formatCurrency(Math.round(order.total * 100)),
-        order.status === "pending" ? "Cancel order" : undefined,
+        canPayCard ? "Pay now" : canCancel ? "Cancel order" : undefined,
+        canPayCard && canCancel ? "Cancel order" : undefined,
+      );
+    });
+  }
+  if (role === "customer" && section === "Payments") {
+    return data.payments.map((payment) =>
+      makeRecord(
+        payment.id,
+        payment.orderNumber ?? payment.orderId,
+        `${payment.method.replaceAll("_", " ")} · Order ${displayStatus(payment.orderStatus ?? "pending")}`,
+        `${payment.attemptsCount ?? 0} attempt(s)${payment.transactionId ? ` · ${payment.transactionId}` : ""}`,
+        payment.status,
+        formatCurrency(Math.round(payment.amount * 100)),
+        payment.status !== "paid" &&
+          payment.status !== "refunded" &&
+          payment.method === "card" &&
+          payment.orderStatus !== "cancelled"
+          ? "Retry payment"
+          : undefined,
       ),
     );
   }
@@ -229,6 +287,8 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
   const { items: cartItems, itemCount } = useCart();
   const [section, setSection] = useState(initialSection);
   const [search, setSearch] = useState("");
+  const [paymentStatusFilter, setPaymentStatusFilter] =
+    useState<(typeof PAYMENT_STATUS_FILTERS)[number]>("all");
   const [menuOpen, setMenuOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -276,12 +336,19 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
     setLoadError("");
     try {
       if (role === "customer") {
-        const [analytics, orderPage, addresses] = await Promise.all([
+        const [analytics, orderPage, addresses, paymentPage] = await Promise.all([
           analyticsApi.customer(),
           orderApi.customerOrders(1, 100),
           addressApi.list(),
+          paymentApi.myHistory(1, 100),
         ]);
-        setData({ ...EMPTY_SNAPSHOT, analytics, orders: orderPage.orders, addresses });
+        setData({
+          ...EMPTY_SNAPSHOT,
+          analytics,
+          orders: orderPage.orders,
+          addresses,
+          payments: paymentPage.payments,
+        });
         setShop(null);
       } else if (role === "store-manager") {
         const shops = await shopApi.mine();
@@ -306,12 +373,13 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
           });
         }
       } else {
-        const [analytics, customers, managers, shops, categories, payments] = await Promise.all([
+        const [analytics, customers, managers, shops, categories, orderPage, payments] = await Promise.all([
           analyticsApi.admin(),
           authApi.customers(),
           authApi.managers(),
           shopApi.adminList(),
           categoryApi.list(),
+          orderApi.adminOrders(1, 100),
           paymentApi.adminHistory(1, 100),
         ]);
         setData({
@@ -321,6 +389,7 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
           managers,
           shops,
           categories,
+          orders: orderPage.orders,
           payments: payments.payments,
         });
         setShop(null);
@@ -351,7 +420,15 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
 
   const records = useMemo(() => {
     if (!role) return [];
-    const result = recordsForSection(role, activeSection, data, shop?.id ?? null);
+    let result = recordsForSection(role, activeSection, data, shop?.id ?? null);
+    if (
+      (activeSection === "Manage transactions" || activeSection === "Payments") &&
+      paymentStatusFilter !== "all"
+    ) {
+      result = result.filter(
+        (record) => record.status.toLowerCase() === paymentStatusFilter,
+      );
+    }
     const query = search.trim().toLowerCase();
     return query
       ? result.filter((record) =>
@@ -361,7 +438,7 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
             .includes(query),
         )
       : result;
-  }, [role, activeSection, data, shop?.id, search]);
+  }, [role, activeSection, data, shop?.id, paymentStatusFilter, search]);
 
   const stats = useMemo(() => {
     const summary = data.analytics?.summary;
@@ -390,8 +467,8 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
     ];
   }, [role, data]);
 
-  async function handleRecordAction(record: DashboardRecord) {
-    if (!role) return;
+  async function handleRecordAction(record: DashboardRecord, action = record.actionLabel) {
+    if (!role || !action) return;
     try {
       if (role === "admin" && activeSection === "Manage store managers") {
         await authApi.approveManager(record.id);
@@ -420,8 +497,19 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
         await productApi.deactivate(record.id);
         setToast(`${record.name} was removed from the catalogue.`);
       } else if (role === "customer" && activeSection === "My Orders") {
+        if (action === "Pay now") {
+          const payment = await paymentApi.initiate(record.id);
+          window.location.assign(payment.checkoutUrl);
+          return;
+        }
         await orderApi.cancel(record.id);
         setToast(`${record.name} was cancelled.`);
+      } else if (role === "customer" && activeSection === "Payments") {
+        const paymentRow = data.payments.find((item) => item.id === record.id);
+        if (!paymentRow) return;
+        const payment = await paymentApi.initiate(paymentRow.orderId);
+        window.location.assign(payment.checkoutUrl);
+        return;
       }
       setReloadId((current) => current + 1);
     } catch (cause) {
@@ -666,15 +754,36 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
                 {role === "admin" && activeSection === "Manage shops" && (
                   <ShopRegistrationForm form={shopForm} setForm={setShopForm} managers={data.managers.filter((manager) => manager.accountStatus === "active")} error={formError} onSubmit={handleCreateShop} />
                 )}
-                <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-5">
                   <div>
                     <h2 className="font-display text-base font-bold">{activeSection}</h2>
                     <p className="mt-1 text-xs text-ink-subtle">{records.length} live {records.length === 1 ? "record" : "records"}</p>
                   </div>
+                  {(activeSection === "Manage transactions" || activeSection === "Payments") && (
+                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter transactions by status">
+                      {PAYMENT_STATUS_FILTERS.map((statusOption) => (
+                        <button
+                          key={statusOption}
+                          type="button"
+                          onClick={() => setPaymentStatusFilter(statusOption)}
+                          className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition-colors ${
+                            paymentStatusFilter === statusOption
+                              ? "bg-primary text-canvas"
+                              : "border border-border bg-canvas text-ink-muted hover:text-ink"
+                          }`}
+                        >
+                          {statusOption}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 {formError && (activeSection === "Manage categories" || activeSection === "Manage shops") && <p role="alert" className="px-5 py-2 text-sm text-danger">{formError}</p>}
                 {records.length > 0 ? (
-                  <DashboardTable rows={records} onAction={(record) => void handleRecordAction(record)} />
+                  <DashboardTable
+                    rows={records}
+                    onAction={(record, action) => void handleRecordAction(record, action)}
+                  />
                 ) : (
                   <EmptyState
                     title={search ? "No matching records" : "Nothing here yet"}
@@ -838,7 +947,7 @@ function DashboardTable({
   onAction,
 }: {
   rows: DashboardRecord[];
-  onAction: (record: DashboardRecord) => void;
+  onAction: (record: DashboardRecord, action?: string) => void;
 }) {
   return (
     <div className="overflow-x-auto">
@@ -858,9 +967,14 @@ function DashboardTable({
               <td className="px-5 py-4"><StatusPill status={row.status} /></td>
               <td className="px-5 py-4 text-sm font-semibold text-ink">{row.value}</td>
               <td className="px-5 py-4 text-right">
-                {row.actionLabel && (
-                  <button type="button" onClick={() => onAction(row)} aria-label={`${row.actionLabel}: ${row.name}`} className="rounded-lg border border-border px-2.5 py-2 text-xs font-semibold text-primary-ink hover:bg-primary-soft">{row.actionLabel}</button>
-                )}
+                <div className="flex flex-wrap justify-end gap-2">
+                  {row.actionLabel && (
+                    <button type="button" onClick={() => onAction(row, row.actionLabel)} aria-label={`${row.actionLabel}: ${row.name}`} className="rounded-lg border border-border px-2.5 py-2 text-xs font-semibold text-primary-ink hover:bg-primary-soft">{row.actionLabel}</button>
+                  )}
+                  {row.secondaryActionLabel && (
+                    <button type="button" onClick={() => onAction(row, row.secondaryActionLabel)} aria-label={`${row.secondaryActionLabel}: ${row.name}`} className="rounded-lg border border-border px-2.5 py-2 text-xs font-semibold text-danger hover:bg-danger-soft">{row.secondaryActionLabel}</button>
+                  )}
+                </div>
               </td>
             </tr>
           ))}
@@ -871,13 +985,17 @@ function DashboardTable({
 }
 
 function StatusPill({ status }: { status: string }) {
-  const tone = /pending|low stock|processing|preparing/i.test(status)
-    ? "bg-warning-soft text-warning"
+  const tone = /failed/i.test(status)
+    ? "bg-danger-soft text-danger"
     : /cancelled|suspended/i.test(status)
       ? "bg-danger-soft text-danger"
-      : /delivered|paid|open|active|confirmed|ready|approved|in stock/i.test(status)
-        ? "bg-success-soft text-success"
-        : "bg-surface-muted text-ink-muted";
+      : /refunded/i.test(status)
+        ? "bg-surface-muted text-ink-muted"
+        : /pending|low stock|processing|preparing/i.test(status)
+          ? "bg-warning-soft text-warning"
+          : /delivered|paid|open|active|confirmed|ready|approved|in stock/i.test(status)
+            ? "bg-success-soft text-success"
+            : "bg-surface-muted text-ink-muted";
   return <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{status}</span>;
 }
 

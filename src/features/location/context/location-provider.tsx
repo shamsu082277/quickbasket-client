@@ -82,8 +82,18 @@ export function LocationProvider({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [savedAddresses, setSavedAddresses] = useState<ApiAddress[]>([]);
 
-  const selectedLocation = storedLocation ?? FALLBACK_LOCATION;
-  const hasCustomLocation = storedLocation !== null;
+  const selectedLocation = useMemo(() => {
+    if (!storedLocation) return FALLBACK_LOCATION;
+    if (
+      storedLocation.zone &&
+      !initialZones.some((zone) => zone.id === storedLocation.zone?.id)
+    ) {
+      return FALLBACK_LOCATION;
+    }
+    return storedLocation;
+  }, [initialZones, storedLocation]);
+  const hasCustomLocation =
+    storedLocation !== null && selectedLocation === storedLocation;
 
   useEffect(() => {
     if (authLoading) return;

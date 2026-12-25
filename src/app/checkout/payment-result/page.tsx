@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
+import { Button, Card, Container, Section, SiteFooter, SiteHeader } from "@/components";
 import { useAuth } from "@/features/auth/context/auth-provider";
 import { ProtectedRoute } from "@/features/auth/components/protected-route";
 import { formatCurrency } from "@/lib";
@@ -12,10 +12,13 @@ import { paymentApi, type ApiPayment } from "@/services";
 function PaymentResultContent() {
   const searchParams = useSearchParams();
   const orderId = searchParams.get("orderId") ?? "";
+  const cancelled = searchParams.get("cancelled") === "1";
   const { user, isLoading: authLoading } = useAuth();
   const [payment, setPayment] = useState<ApiPayment | null>(null);
   const [loading, setLoading] = useState(true);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState("");
+  const [reloadAttempt, setReloadAttempt] = useState(0);
 
   useEffect(() => {
     if (authLoading) return;
@@ -30,35 +33,73 @@ function PaymentResultContent() {
     }
 
     let active = true;
-    paymentApi
-      .myHistory()
-      .then(({ payments }) => {
-        if (active) {
-          setPayment(payments.find((item) => item.orderId === orderId) ?? null);
+    let attempt = 0;
+    let timer: number | undefined;
+
+    const loadStatus = async () => {
+      try {
+        const result =
+          cancelled && attempt === 0 && reloadAttempt === 0
+            ? await paymentApi.cancelSession(orderId)
+            : await paymentApi.statusForOrder(orderId);
+        if (!active) return;
+        setPayment(result);
+        setError("");
+        if (!cancelled && result.status === "pending" && attempt < 10) {
+          attempt += 1;
+          timer = window.setTimeout(loadStatus, 3000);
+        } else {
+          setLoading(false);
         }
-      })
-      .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : "Payment status could not be loaded.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+      } catch (cause: unknown) {
+        if (!active) return;
+        if (attempt < 3) {
+          attempt += 1;
+          timer = window.setTimeout(loadStatus, 3000);
+        } else {
+          setError(cause instanceof Error ? cause.message : "Payment status could not be loaded.");
+          setLoading(false);
+        }
+      }
+    };
+    setLoading(true);
+    void loadStatus();
 
     return () => {
       active = false;
+      if (timer) window.clearTimeout(timer);
     };
-  }, [authLoading, orderId, user]);
+  }, [authLoading, cancelled, orderId, reloadAttempt, user]);
+
+  async function handleRetryPayment() {
+    if (!orderId) return;
+    setError("");
+    setRetrying(true);
+    try {
+      const nextSession = await paymentApi.initiate(orderId);
+      window.location.assign(nextSession.checkoutUrl);
+    } catch (cause: unknown) {
+      setError(cause instanceof Error ? cause.message : "Payment could not be restarted.");
+      setRetrying(false);
+    }
+  }
 
   const heading =
     payment?.status === "paid"
       ? "Payment confirmed"
       : payment?.status === "failed"
         ? "Payment was not completed"
-        : payment?.status === "cancelled"
+        : payment?.status === "cancelled" || cancelled
           ? "Payment was cancelled"
           : payment?.status === "pending"
             ? "Payment is still processing"
             : "Payment status";
+
+  const canRetry =
+    Boolean(payment) &&
+    payment?.status !== "paid" &&
+    payment?.status !== "refunded" &&
+    payment?.orderStatus !== "cancelled";
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -76,20 +117,36 @@ function PaymentResultContent() {
               ) : payment ? (
                 <>
                   <p className="text-sm text-ink-muted">
-                    Order {orderId}. The status below comes from your account&apos;s payment record, not from the return link.
+                    Order {payment.orderNumber ?? orderId}. The status below comes from your verified QuickBasket payment record.
                   </p>
-                  <p className="text-lg font-bold text-ink">{payment.status.replaceAll("_", " ")}</p>
+                  <p className="text-lg font-bold capitalize text-ink">{payment.status.replaceAll("_", " ")}</p>
                   <p className="text-sm text-ink-muted">Amount: {formatCurrency(Math.round(payment.amount * 100))}</p>
                   {payment.status === "pending" && (
-                    <p className="text-sm text-ink-muted">The provider has not confirmed the result yet. Check your order history again shortly.</p>
+                    <>
+                      <p className="text-sm text-ink-muted">The provider has not confirmed the result yet. This page checks the Stripe session directly without showing success before verification.</p>
+                      <button type="button" onClick={() => setReloadAttempt((attempt) => attempt + 1)} className="mx-auto inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-semibold text-ink">
+                        Refresh payment status
+                      </button>
+                    </>
                   )}
+                  {error && <p role="alert" className="text-sm text-danger">{error}</p>}
                 </>
               ) : (
                 <p role={error ? "alert" : "status"} className="text-sm text-ink-muted">
                   {error || "No payment record for this order was found in your account."}
                 </p>
               )}
-              <div className="flex justify-center gap-3 pt-2">
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                {canRetry && (
+                  <Button
+                    type="button"
+                    variant="primary"
+                    onClick={() => void handleRetryPayment()}
+                    disabled={retrying}
+                  >
+                    {retrying ? "Opening Stripe..." : "Retry payment"}
+                  </Button>
+                )}
                 <Link href="/dashboard" className="inline-flex h-10 items-center rounded-xl bg-primary px-4 text-sm font-semibold text-canvas">
                   View your orders
                 </Link>

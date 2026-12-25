@@ -5,6 +5,7 @@ import { AuthProvider } from "@/features/auth/context/auth-provider";
 import { CartProvider } from "@/features/cart/context/cart-provider";
 import { LocationProvider } from "@/features/location";
 import { ThemeProvider } from "@/features/theme/theme-provider";
+import { ToastProvider } from "@/features/notifications";
 import "./globals.css";
 
 const inter = Inter({
@@ -59,11 +60,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-canvas text-ink">
         <ThemeProvider>
-          <AuthProvider>
-            <LocationProvider>
-              <CartProvider>{children}</CartProvider>
-            </LocationProvider>
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <LocationProvider>
+                <CartProvider>{children}</CartProvider>
+              </LocationProvider>
+            </AuthProvider>
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

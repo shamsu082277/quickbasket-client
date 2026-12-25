@@ -6,7 +6,7 @@ QuickBasket is an English-first, Bangladesh-focused grocery marketplace frontend
 
 - Customer, store manager, and admin sign-in and role-based dashboards.
 - Nearby-shop discovery, product catalogue/search, categories, cart, saved addresses, and checkout.
-- Server-calculated order totals, Cash on Delivery, and SSLCommerz checkout when enabled by the API.
+- Server-calculated order totals, Cash on Delivery, and Stripe Checkout when configured for BDT.
 - Customer order history, manager shop/order/inventory tools, and admin management views.
 - Grocery recommendations through the backend assistant when configured.
 
@@ -36,7 +36,7 @@ Open `http://localhost:3000`. Configure:
 
 The client uses a centralized API client and sends the signed-in user's Bearer token to `/api` endpoints. Authentication tokens are stored in browser local storage; use HTTPS in production and never treat client-side role checks as authorization. The API remains responsible for role access, shop ownership, stock, prices, and checkout totals.
 
-Manager sign-up creates a pending application; an admin must approve it before the manager can use protected features. Admin accounts must be provisioned outside public registration. SSLCommerz and Gemini credentials belong only in the backend environment.
+Manager sign-up creates a pending application; an admin must approve it before the manager can use protected features. Admin accounts must be provisioned outside public registration. Stripe and Gemini credentials belong only in the backend environment.
 
 ## Google OAuth setup
 

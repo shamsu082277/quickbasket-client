@@ -14,4 +14,5 @@ export const ROUTES = {
   forgotPassword: "/forgot-password",
   dashboard: "/dashboard",
   profile: "/profile",
+  publicProfile: (username: string) => `/profile/${encodeURIComponent(username)}`,
 } as const;

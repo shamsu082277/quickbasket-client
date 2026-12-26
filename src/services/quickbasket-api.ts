@@ -6,9 +6,18 @@ export type RegistrationRole = "manager" | "customer";
 export interface ApiUser {
   id: string;
   name: string;
+  username: string;
   email: string;
+  phoneNumber?: string;
+  address?: string;
   role: ApiRole;
   accountStatus: "active" | "suspended" | "pending_verification";
+}
+
+export interface ApiPublicProfile {
+  name: string;
+  username: string;
+  profilePicture?: string;
 }
 
 export interface AuthPayload {
@@ -259,13 +268,28 @@ export const authApi = {
       method: "POST",
       body: { credential },
     }),
-  register: (input: { name: string; email: string; password: string; role: RegistrationRole }) =>
+  register: (input: {
+    name: string;
+    username?: string;
+    profilePicture?: string;
+    email: string;
+    password: string;
+    role: RegistrationRole;
+  }) =>
     apiRequest<AuthPayload>("/api/auth/register", {
       method: "POST",
       body: input,
     }),
+  publicProfile: (username: string) =>
+    apiRequest<ApiPublicProfile>(`/api/auth/profiles/${encodeURIComponent(username)}`),
   me: () => apiRequest<ApiUser>("/api/auth/me"),
-  updateProfile: (input: { name?: string; email?: string }) =>
+  updateProfile: (input: {
+    name?: string;
+    username?: string;
+    email?: string;
+    phoneNumber?: string;
+    address?: string;
+  }) =>
     apiRequest<ApiUser>("/api/auth/me", { method: "PATCH", body: input }),
   logout: () => apiRequest<void>("/api/auth/logout", { method: "POST" }),
   managers: () => apiRequest<ApiUser[]>("/api/auth/managers"),

@@ -22,6 +22,7 @@ export type AccountRole = "customer" | "store-manager" | "admin";
 export interface AuthUser {
   id: string;
   name: string;
+  username: string;
   email: string;
   role: AccountRole;
   accountStatus: ApiUser["accountStatus"];
@@ -35,6 +36,8 @@ export interface AuthResult {
 
 interface RegisterInput {
   name: string;
+  username?: string;
+  profilePicture?: string;
   email: string;
   password: string;
   role: Exclude<AccountRole, "admin">;
@@ -47,7 +50,13 @@ export interface AuthContextValue {
   googleLogin: (credential: string) => Promise<AuthResult>;
   register: (input: RegisterInput) => Promise<AuthResult>;
   logout: () => Promise<void>;
-  updateProfile: (input: { name?: string; email?: string }) => Promise<AuthResult>;
+  updateProfile: (input: {
+    name?: string;
+    username?: string;
+    email?: string;
+    phoneNumber?: string;
+    address?: string;
+  }) => Promise<AuthResult>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -56,6 +65,7 @@ function mapUser(user: ApiUser): AuthUser {
   return {
     id: user.id,
     name: user.name,
+    username: user.username,
     email: user.email,
     role:
       user.role === "manager"
@@ -180,7 +190,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateProfile = useCallback(
-    async (input: { name?: string; email?: string }): Promise<AuthResult> => {
+    async (input: {
+      name?: string;
+      username?: string;
+      email?: string;
+      phoneNumber?: string;
+      address?: string;
+    }): Promise<AuthResult> => {
       try {
         const profile = await authApi.updateProfile(input);
         setUser(mapUser(profile));

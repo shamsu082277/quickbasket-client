@@ -40,6 +40,21 @@ declare global {
 
 type AuthMode = "login" | "register";
 
+const MAX_PROFILE_PICTURE_BYTES = 512 * 1024;
+const PROFILE_PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      typeof reader.result === "string"
+        ? resolve(reader.result)
+        : reject(new Error("The selected profile picture could not be read."));
+    reader.onerror = () => reject(new Error("The selected profile picture could not be read."));
+    reader.readAsDataURL(file);
+  });
+}
+
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const { login, googleLogin, register } = useAuth();
   const router = useRouter();
@@ -47,6 +62,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
+  const [profilePicture, setProfilePicture] = useState<File | null>(null);
+  const [profilePictureError, setProfilePictureError] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Exclude<AccountRole, "admin">>("customer");
@@ -126,7 +144,16 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       const result =
         mode === "login"
           ? await login(email, password)
-          : await register({ name, email, password, role });
+          : await register({
+              name,
+              username: username.trim() || undefined,
+              ...(profilePicture
+                ? { profilePicture: await fileToDataUrl(profilePicture) }
+                : {}),
+              email,
+              password,
+              role,
+            });
       setFeedback(result);
       notifications[result.ok ? "success" : "error"](result.message);
       if (mode === "login" && result.ok) {
@@ -148,6 +175,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         }
         router.replace(destination);
       }
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Unable to create your account. Please try again.";
+      setFeedback({ ok: false, message });
+      notifications.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -258,6 +292,50 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
                       required
                       minLength={2}
                       placeholder="Your name"
+                    />
+                    <Input
+                      label="Username / profile URL"
+                      autoComplete="username"
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      minLength={3}
+                      maxLength={30}
+                      pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,28}[A-Za-z0-9]"
+                      placeholder="Leave blank for an automatic username"
+                      hint="Use 3–30 letters, numbers, underscores, or hyphens. You can change your username later."
+                    />
+                    <Input
+                      label="Profile picture (optional)"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0] ?? null;
+                        if (!file) {
+                          setProfilePicture(null);
+                          setProfilePictureError("");
+                          return;
+                        }
+                        if (!PROFILE_PICTURE_TYPES.includes(file.type)) {
+                          setProfilePicture(null);
+                          setProfilePictureError("Choose a PNG, JPEG, or WebP image.");
+                          event.currentTarget.value = "";
+                          return;
+                        }
+                        if (file.size > MAX_PROFILE_PICTURE_BYTES) {
+                          setProfilePicture(null);
+                          setProfilePictureError("Profile pictures must be 512 KB or smaller.");
+                          event.currentTarget.value = "";
+                          return;
+                        }
+                        setProfilePicture(file);
+                        setProfilePictureError("");
+                      }}
+                      error={profilePictureError}
+                      hint={
+                        profilePicture
+                          ? `${profilePicture.name} selected. This picture cannot be changed after registration.`
+                          : "Optional; PNG, JPEG, or WebP up to 512 KB. It can only be uploaded during registration."
+                      }
                     />
                     <div className="flex flex-col gap-1.5">
                       <label

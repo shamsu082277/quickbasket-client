@@ -329,6 +329,10 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
           : null;
   const nav = role ? DASHBOARD_NAV[role] : [];
   const activeSection = nav.some((item) => item.label === section) ? section : "Overview";
+  const profileNavItem = nav.find((item) => item.label === "Profile");
+  const quickNav = profileNavItem
+    ? [...nav.filter((item) => item.label !== "Profile").slice(0, 3), profileNavItem]
+    : nav.slice(0, 4);
 
   const loadData = useCallback(async () => {
     if (!user || !role) return;
@@ -839,12 +843,27 @@ export function DashboardView({ initialSection = "Overview" }: { initialSection?
       </div>
 
       <nav aria-label="Quick dashboard navigation" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-border bg-surface/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-2 backdrop-blur lg:hidden">
-        {nav.slice(0, 4).map((item) => (
-          <button key={item.label} type="button" onClick={() => chooseSection(item.label)} aria-current={activeSection === item.label ? "page" : undefined} className={`min-h-12 rounded-lg text-[10px] font-semibold ${activeSection === item.label ? "text-primary-ink" : "text-ink-subtle"}`}>
-            <span className="block text-base" aria-hidden="true">{ICON_MARKS[item.icon] ?? "•"}</span>
-            {item.label}
-          </button>
-        ))}
+        {quickNav.map((item) => {
+          const className = `min-h-12 rounded-lg text-[10px] font-semibold ${activeSection === item.label ? "text-primary-ink" : "text-ink-subtle"}`;
+          const content = (
+            <>
+              <span className="flex h-5 items-center justify-center text-base" aria-hidden="true">
+                <DashboardNavIcon icon={item.icon} />
+              </span>
+              {item.label}
+            </>
+          );
+
+          return item.label === "Profile" ? (
+            <Link key={item.label} href={ROUTES.profile} className={className}>
+              {content}
+            </Link>
+          ) : (
+            <button key={item.label} type="button" onClick={() => chooseSection(item.label)} aria-current={activeSection === item.label ? "page" : undefined} className={className}>
+              {content}
+            </button>
+          );
+        })}
       </nav>
 
       {toast && (
@@ -881,15 +900,46 @@ function DashboardNavigation({
       <ul className="space-y-1">
         {DASHBOARD_NAV[role].map((item) => (
           <li key={item.label} className="list-none">
-            <button type="button" aria-current={section === item.label ? "page" : undefined} onClick={() => onChoose(item.label)} className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold ${section === item.label ? "bg-primary-soft text-primary-ink" : "text-ink-muted hover:bg-canvas hover:text-ink"}`}>
-              <span className="w-5 text-center" aria-hidden="true">{ICON_MARKS[item.icon] ?? "•"}</span>
-              <span className="truncate">{item.label}</span>
-            </button>
+            {item.label === "Profile" ? (
+              <Link href={ROUTES.profile} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-ink-muted hover:bg-canvas hover:text-ink">
+                <span className="flex w-5 justify-center" aria-hidden="true">
+                  <DashboardNavIcon icon={item.icon} />
+                </span>
+                <span className="truncate">{item.label}</span>
+              </Link>
+            ) : (
+              <button type="button" aria-current={section === item.label ? "page" : undefined} onClick={() => onChoose(item.label)} className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold ${section === item.label ? "bg-primary-soft text-primary-ink" : "text-ink-muted hover:bg-canvas hover:text-ink"}`}>
+                <span className="flex w-5 justify-center" aria-hidden="true">
+                  <DashboardNavIcon icon={item.icon} />
+                </span>
+                <span className="truncate">{item.label}</span>
+              </button>
+            )}
           </li>
         ))}
       </ul>
     </nav>
   );
+}
+
+function DashboardNavIcon({ icon }: { icon: string }) {
+  if (icon === "user") {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-4 w-4"
+      >
+        <circle cx="12" cy="8" r="3.5" />
+        <path d="M5 20a7 7 0 0 1 14 0" />
+      </svg>
+    );
+  }
+  return ICON_MARKS[icon] ?? "•";
 }
 
 function DashboardSkeleton() {

@@ -24,6 +24,7 @@ export function ProfileView() {
     address: "",
   });
   const [publicProfile, setPublicProfile] = useState<ApiPublicProfile | null>(null);
+  const [publicProfileError, setPublicProfileError] = useState("");
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
@@ -58,10 +59,17 @@ export function ProfileView() {
     authApi
       .publicProfile(user.username)
       .then((profile) => {
-        if (active) setPublicProfile(profile);
+        if (active) {
+          setPublicProfile(profile);
+          setPublicProfileError("");
+        }
       })
-      .catch(() => {
-        if (active) setPublicProfile(null);
+      .catch((error: unknown) => {
+        if (!active) return;
+        setPublicProfile(null);
+        setPublicProfileError(
+          error instanceof Error ? error.message : "Your public profile preview is unavailable.",
+        );
       });
 
     return () => {
@@ -138,11 +146,16 @@ export function ProfileView() {
                     Public profile URL
                   </p>
                   <Link
-                    href={ROUTES.publicProfile(form.username || user.username)}
+                    href={ROUTES.publicProfile(user.username)}
                     className="mt-1 inline-block break-all text-sm font-semibold text-primary-ink underline underline-offset-2"
                   >
-                    {ROUTES.publicProfile(form.username || user.username)}
+                    {ROUTES.publicProfile(user.username)}
                   </Link>
+                  {publicProfileError && (
+                    <p role="status" className="mt-2 text-xs text-ink-subtle">
+                      Profile preview unavailable: {publicProfileError}
+                    </p>
+                  )}
                 </div>
 
                 <form className="space-y-4" onSubmit={handleSave}>
@@ -204,6 +217,16 @@ export function ProfileView() {
                       Your email, phone number, and address are private.
                     </p>
                   </div>
+                  <p className="text-sm text-ink-muted">
+                    Account type:{" "}
+                    <span className="font-semibold text-ink">
+                      {user.role === "store-manager"
+                        ? "Store Manager"
+                        : user.role === "admin"
+                          ? "Admin"
+                          : "Customer"}
+                    </span>
+                  </p>
 
                   {feedback && (
                     <p

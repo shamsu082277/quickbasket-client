@@ -1,49 +1,126 @@
-# QuickBasket Client
+# QuickBasket 🛒
 
-QuickBasket is an English-first, Bangladesh-focused grocery marketplace frontend built with Next.js, React, and TypeScript. It uses the existing green brand design and supports persisted light/dark themes.
+### Fresh Groceries. From Your Local Bazar.
 
-## Features
+QuickBasket is a hyperlocal multi-vendor grocery marketplace built for Bangladesh. It connects customers with neighborhood grocery stores, making it easier to discover local products, shop online, and get everyday essentials delivered to their doorstep.
 
-- Customer, store manager, and admin sign-in and role-based dashboards.
-- Nearby-shop discovery, product catalogue/search, categories, cart, saved addresses, and checkout.
-- Server-calculated order totals, Cash on Delivery, and Stripe Checkout when configured for BDT.
-- Customer order history, manager shop/order/inventory tools, and admin management views.
-- Grocery recommendations through the backend assistant when configured.
+- **Live Demo:** https://quickbasket-client.vercel.app/
 
-The interface renders API-backed information. It does not treat local fixtures as live shop, inventory, order, or payment data. Shops without backend rating or delivery-estimate information are shown without invented values.
+## ✨ Features
 
-## Local development
+- **Location-Based Shopping** - Discover nearby grocery stores based on your selected location.
+- **Multi-Vendor Marketplace** - Browse products from different local grocery stores.
+- **Smart Product Search** - Search products and explore grocery categories.
+- **Shopping Cart** - Add products and manage your grocery orders.
+- **Secure Authentication** - User authentication and account management.
+- **Google Login** - Sign in using Google authentication.
+- **Order Management** - Place orders and manage order history.
+- **Payment Integration** - Online payment processing with Stripe.
+- **User Profiles** - Personalized user profiles and account information.
+- **Admin Dashboard** - Manage users, products, stores, and orders.
+- **Store Management** - Allow local shop owners to manage their products.
+- **AI Grocery Assistant** - Get grocery recommendations and suggestions.
+- **Responsive Design** - Optimized for desktop, tablet, and mobile devices.
+- **BDT Currency** - Designed for the Bangladeshi grocery market.
 
-Requirements: Node.js 20+ and the QuickBasket API running locally.
+## 🛠️ Tech Stack
 
-```powershell
+### Frontend
+- Next.js (App Router)
+- React
+- TypeScript
+- Tailwind CSS
+
+### Backend
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+- REST API
+
+### Authentication & Integrations
+- Better Auth
+- Google OAuth
+- Stripe
+- Google Gemini AI
+
+### Deployment & Hosting
+- Vercel - Frontend
+- Render - Backend
+- MongoDB Atlas - Database
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Node.js
+- npm
+- MongoDB Database
+- Git
+
+### Installation
+
+**1. Clone the repository**
+
+```bash
+git clone https://github.com/YOUR_USERNAME/quickbasket-client.git
+```
+
+**2. Navigate to the project directory**
+
+```bash
+cd quickbasket-client
+```
+
+**3. Install dependencies**
+
+```bash
 npm install
-Copy-Item .env.example .env.local
+```
+
+**4. Configure environment variables**
+
+Create a `.env.local` file in the project root:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000
+```
+
+Add other required environment variables according to your project configuration.
+
+**5. Start the development server**
+
+```bash
 npm run dev
 ```
 
-Open `http://localhost:3000`. Configure:
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-| Variable | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_API_URL` | Backend origin, for example `http://localhost:5000`; do not include `/api` |
-| `NEXT_PUBLIC_APP_URL` | Frontend origin, for example `http://localhost:3000` |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google OAuth Web client ID. Leave empty to hide the Google login button |
+## 🌐 Live Project
 
-`npm run build` creates the production build, `npm start` serves it, and `npm run lint` runs ESLint.
+- **Frontend:** https://quickbasket-client.vercel.app/
+- **Backend Repository:** Add backend repository URL.
+- **Backend API:** Add deployed Render API URL.
 
-## API integration
+## 🎯 Project Goals
 
-The client uses a centralized API client and sends the signed-in user's Bearer token to `/api` endpoints. Authentication tokens are stored in browser local storage; use HTTPS in production and never treat client-side role checks as authorization. The API remains responsible for role access, shop ownership, stock, prices, and checkout totals.
+- Empower local grocery shop owners through digital commerce.
+- Connect customers with neighborhood grocery stores.
+- Simplify everyday grocery shopping.
+- Make online grocery delivery more accessible across Bangladesh.
+- Build a convenient and user-friendly local marketplace.
 
-Manager sign-up creates a pending application; an admin must approve it before the manager can use protected features. Admin accounts must be provisioned outside public registration. Stripe and Gemini credentials belong only in the backend environment.
+## 👨‍💻 Developer
 
-## Google OAuth setup
+**Shamsu Uddin**
 
-In Google Cloud Console, create an OAuth 2.0 Web application client and add `http://localhost:3000` to Authorized JavaScript origins. Set the same client ID in `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and backend `GOOGLE_CLIENT_ID`. Google login is verified server-side and creates customer-only accounts. It does not create or promote admin or manager accounts. For deployment, add the production frontend origin and set the production client ID in both environments.
+- **GitHub:** https://github.com/shamsu082277
+- **Portfolio:** https://shamsu-portfolio.netlify.app/
 
-## Deployment
+---
 
-Deploy this project to Vercel, set `NEXT_PUBLIC_API_URL` to the public API origin, and configure the backend CORS allowlist to include the deployed frontend origin. Build and verify the backend separately; this frontend does not contain API secrets or a database connection.
-
-See the API repository README for backend environment variables, payment callbacks, MongoDB setup, and known operational limitations. No demo credentials are included; create accounts through registration and provision the first admin securely on the server side.
+<p align="center">
+  <b>QuickBasket — Your Neighborhood, Freshly Stocked.</b>
+  <br>
+  Made with ❤️ in Bangladesh.
+</p>
